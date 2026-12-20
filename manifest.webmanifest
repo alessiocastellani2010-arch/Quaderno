@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Quaderno — scuola",
+  "short_name": "Quaderno",
+  "description": "Voti, medie e impegni scolastici, salvati sul tuo dispositivo.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3ef",
+  "theme_color": "#f4f3ef",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
+

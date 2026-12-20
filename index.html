@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f3ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Quaderno">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <title>Quaderno — scuola</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Quaderno, pagina iniziale"><span class="brand-mark">q.</span><span>quaderno</span></a>
+      <button id="themeButton" class="icon-button" aria-label="Cambia tema" title="Cambia tema">◐</button>
+    </header>
+    <aside class="demo-banner" id="demoBanner" hidden><span><strong>Anteprima demo</strong> · dati inventati, salvati separatamente.</span><a href="./">Esci</a></aside>
+
+    <main>
+      <section id="home" class="page active">
+        <div class="welcome"><p class="eyebrow" id="todayLabel"></p><h1>La scuola,<br><span>in ordine.</span></h1><p class="intro">Un posto semplice per tenere il filo.</p></div>
+        <div class="summary-grid">
+          <article class="summary-card"><span class="card-label">Media generale</span><strong id="overallAverage">—</strong><span class="card-foot" id="gradeCount">Ancora nessun voto</span></article>
+          <article class="summary-card accent-card"><span class="card-label">Da fare</span><strong id="taskCount">0</strong><span class="card-foot">compiti aperti</span></article>
+        </div>
+        <div class="section-heading"><h2>Prossime scadenze</h2><button class="text-button" data-page="tasks">Tutte <span>↗</span></button></div>
+        <div id="homeTasks" class="task-list"></div>
+        <div class="section-heading"><h2>Medie per materia</h2><button class="text-button" data-page="grades">Voti <span>↗</span></button></div>
+        <div id="subjectAverages" class="subject-list"></div>
+        <div class="section-heading"><h2>Un consiglio per oggi</h2></div>
+        <div id="suggestions" class="suggestion-list"></div>
+      </section>
+
+      <section id="grades" class="page">
+        <div class="page-heading"><p class="eyebrow">Il tuo percorso</p><h1>Voti</h1><p class="intro">Registra i risultati e tieni d’occhio le medie.</p></div>
+        <button id="quickAddGrade" class="grade-fab" type="button" aria-label="Aggiungi un voto">＋</button>
+        <form id="gradeForm" class="form-card">
+          <h2>Nuovo voto</h2>
+          <label>Materia<select name="subject" required></select></label>
+          <div class="form-row"><label>Voto<select id="gradeInput" name="grade" required aria-label="Seleziona il voto"><option value="">Scegli un voto</option></select><output id="gradePreview" class="grade-preview" aria-live="polite">Colore del voto</output></label><label>Data<input name="date" type="date" required></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option>Scritto</option><option>Orale</option><option>Pratico</option><option>Altro</option></select></label><label>Nota<input name="note" maxlength="100" placeholder="Facoltativa"></label></div>
+          <button id="gradeSubmitButton" class="primary-button" type="submit"><span id="gradeSubmitText">Aggiungi voto</span><span id="gradeSubmitIcon">＋</span></button>
+          <button id="cancelGradeEdit" class="secondary-button cancel-edit" type="button" hidden>Annulla modifica</button>
+          <p class="hint">Seleziona un voto da 1 a 10, anche con quarti.</p>
+        </form>
+        <div class="section-heading"><h2>Le tue medie</h2></div>
+        <div class="grade-legend" aria-label="Legenda colori dei voti"><span><i class="tone-excellent"></i>8–10</span><span><i class="tone-good"></i>6–7¾</span><span><i class="tone-ok"></i>5–5¾</span><span><i class="tone-poor"></i>1–4¾</span></div>
+        <div id="gradeAverages" class="subject-list"></div>
+        <div class="section-heading"><h2>Andamento</h2><span class="small-note">Voti e scadenze nel tempo</span></div>
+        <div class="form-card chart-card">
+          <label>Mostra<select id="chartSubject"><option value="__all">Tutte le materie</option></select></label>
+          <div id="trendChart" class="trend-chart" role="img" aria-label="Grafico dei voti e delle scadenze"></div>
+          <div class="chart-legend"><span><i class="chart-dot grade-dot"></i>Voti</span><span><i class="chart-line average-dot"></i>Media progressiva</span><span><i class="chart-dot task-dot"></i>Verifiche e compiti</span></div>
+        </div>
+        <div class="section-heading"><h2 id="gradeListTitle">Ultimi voti</h2></div>
+        <div id="activeGradeFilter" class="grade-filter" hidden><span>Materia: <strong id="activeGradeFilterName"></strong></span><button id="clearGradeFilter" class="text-button" type="button">Mostra tutti</button></div>
+        <div id="gradeList" class="grade-list"></div>
+        <details class="form-card calculator"><summary><strong>Calcola il voto necessario</strong><span>＋</span></summary>
+          <form id="calculatorForm" class="calculator-fields">
+            <label>Materia<select name="subject" required></select></label>
+            <div class="form-row"><label>Media obiettivo<input name="target" type="number" min="1" max="10" step="0.1" value="7" required></label><label>Prossimi voti<input name="count" type="number" min="1" max="10" value="1" required></label></div>
+            <button class="secondary-button" type="submit">Calcola</button><p id="calculatorResult" class="result" aria-live="polite"></p>
+          </form>
+        </details>
+      </section>
+
+      <section id="tasks" class="page">
+        <div class="page-heading"><p class="eyebrow">Un passo alla volta</p><h1>Impegni</h1><p class="intro">Compiti e verifiche, con le scadenze in vista.</p></div>
+        <form id="taskForm" class="form-card">
+          <h2>Nuovo impegno</h2>
+          <label>Titolo<input name="title" maxlength="90" placeholder="es. Esercizi pagina 42" required></label>
+          <div class="form-row"><label>Materia<select name="subject" required></select></label><label>Scadenza<input name="due" type="date" required></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option>Compito</option><option>Verifica</option><option>Interrogazione</option><option>Altro</option></select></label><label>Difficoltà<select name="difficulty"><option value="1">Tranquilla</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label></div>
+          <button class="primary-button" type="submit">Aggiungi impegno <span>＋</span></button>
+        </form>
+        <div class="section-heading"><h2>Priorità</h2><span class="small-note">Scadenza · difficoltà · media</span></div>
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <section id="settings" class="page">
+        <div class="page-heading"><p class="eyebrow">Tutto tuo</p><h1>Dati</h1><p class="intro">I dati restano salvati in questo browser.</p></div>
+        <article class="form-card privacy-card"><span class="privacy-icon">⌂</span><h2>Privato sul dispositivo</h2><p>Voti, note e impegni sono salvati localmente. Non servono account o password. Fai un backup ogni tanto: se cancelli i dati di Safari, il backup JSON ti permette di recuperarli.</p></article>
+        <div class="form-card data-actions"><h2>Backup</h2><button id="exportButton" class="secondary-button">Esporta backup JSON <span>↓</span></button><label class="file-button">Importa backup JSON <span>↑</span><input id="importFile" type="file" accept="application/json,.json" hidden></label><p class="hint">L’importazione sostituisce i dati presenti su questo dispositivo.</p></div>
+        <div class="form-card data-actions"><h2>Importa CSV</h2><label class="file-button">Scegli un file CSV <span>↑</span><input id="csvFile" type="file" accept=".csv,text/csv" hidden></label><p class="hint">L’importazione aggiunge i dati senza sostituire quelli presenti. Usa le intestazioni: materia,voto,data,tipo,nota e/o titolo,materia,scadenza,difficolta,stato,tipo.</p><button id="csvExampleButton" class="link-button" type="button">Scarica un CSV di esempio</button><p id="csvStatus" class="hint" aria-live="polite"></p></div>
+        <div class="form-card data-actions"><h2>Promemoria</h2><button id="calendarExportButton" class="secondary-button">Esporta scadenze per Calendario <span>↗</span></button><p>Importando il file su iPhone, Calendario può avvisarti prima della scadenza. Le notifiche push direttamente dall’app richiedono HTTPS e un servizio di invio; un sito locale non può garantire avvisi quando l’app è chiusa.</p></div>
+      </section>
+    <p class="hint"><a href="https://github.com/alessiocastellani2010-arch/Quaderno" rel="noreferrer" target="_blank">☆ Quaderno su GitHub</a></p></main>
+
+    <nav class="tabbar" aria-label="Navigazione principale">
+      <button class="tab active" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Oggi</span></button><button class="tab" data-page="grades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5m0 14h15M8 15l4-4 3 2 5-6"/></svg><span>Voti</span></button><button class="tab" data-page="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Impegni</span></button><button class="tab" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Dati</span></button>
+    </nav>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
+
