@@ -17,14 +17,14 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Quaderno, pagina iniziale"><span class="brand-mark">q.</span><span>quaderno</span></a>
-      <button id="themeButton" class="icon-button" aria-label="Cambia tema" title="Cambia tema">◐</button>
+      <button id="language" class="text-button" type="button" style="margin-left:auto">EN</button> <button id="themeButton" class="icon-button" aria-label="Cambia tema" title="Cambia tema">◐</button>
     </header>
     <aside class="demo-banner" id="demoBanner" hidden><span><strong>Anteprima demo</strong> · dati inventati, salvati separatamente.</span><a href="./">Esci</a></aside>
 
     <main>
       <section id="home" class="page active">
         <div class="welcome"><p class="eyebrow" id="todayLabel"></p><h1>La scuola,<br><span>in ordine.</span></h1><p class="intro">Un posto semplice per tenere il filo.</p></div>
-        <div class="summary-grid">
+        <div class="form-card" id="online" style="display:grid;gap:6px;margin-bottom:16px"><a class="text-button" href="https://si.castellanis.org/" rel="noreferrer">Account online</a><small>Archivio separato. Nessun trasferimento automatico.</small></div><div class="summary-grid">
           <article class="summary-card"><span class="card-label">Media generale</span><strong id="overallAverage">—</strong><span class="card-foot" id="gradeCount">Ancora nessun voto</span></article>
           <article class="summary-card accent-card"><span class="card-label">Da fare</span><strong id="taskCount">0</strong><span class="card-foot">compiti aperti</span></article>
         </div>
@@ -43,7 +43,7 @@
           <h2>Nuovo voto</h2>
           <label>Materia<select name="subject" required></select></label>
           <div class="form-row"><label>Voto<select id="gradeInput" name="grade" required aria-label="Seleziona il voto"><option value="">Scegli un voto</option></select><output id="gradePreview" class="grade-preview" aria-live="polite">Colore del voto</output></label><label>Data<input name="date" type="date" required></label></div>
-          <div class="form-row"><label>Tipo<select name="kind"><option>Scritto</option><option>Orale</option><option>Pratico</option><option>Altro</option></select></label><label>Nota<input name="note" maxlength="100" placeholder="Facoltativa"></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option value="Scritto">Scritto</option><option value="Orale">Orale</option><option value="Pratico">Pratico</option><option value="Altro">Altro</option></select></label><label>Nota<input name="note" maxlength="100" placeholder="Facoltativa"></label></div>
           <button id="gradeSubmitButton" class="primary-button" type="submit"><span id="gradeSubmitText">Aggiungi voto</span><span id="gradeSubmitIcon">＋</span></button>
           <button id="cancelGradeEdit" class="secondary-button cancel-edit" type="button" hidden>Annulla modifica</button>
           <p class="hint">Seleziona un voto da 1 a 10, anche con quarti.</p>
@@ -75,7 +75,7 @@
           <h2>Nuovo impegno</h2>
           <label>Titolo<input name="title" maxlength="90" placeholder="es. Esercizi pagina 42" required></label>
           <div class="form-row"><label>Materia<select name="subject" required></select></label><label>Scadenza<input name="due" type="date" required></label></div>
-          <div class="form-row"><label>Tipo<select name="kind"><option>Compito</option><option>Verifica</option><option>Interrogazione</option><option>Altro</option></select></label><label>Difficoltà<select name="difficulty"><option value="1">Tranquilla</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option value="Compito">Compito</option><option value="Verifica">Verifica</option><option value="Interrogazione">Interrogazione</option><option value="Altro">Altro</option></select></label><label>Difficoltà<select name="difficulty"><option value="1">Tranquilla</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label></div>
           <button class="primary-button" type="submit">Aggiungi impegno <span>＋</span></button>
         </form>
         <div class="section-heading"><h2>Priorità</h2><span class="small-note">Scadenza · difficoltà · media</span></div>
