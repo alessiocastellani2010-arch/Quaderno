@@ -4,13 +4,13 @@
 
 A free school planner for grades on a 1–10 scale. Find out what score you need on your next test, track subject averages and decide which assignment to tackle first.
 
-The app currently speaks Italian. Start with **Voti** for grades, **Impegni** for deadlines and **Dati** for backups. Demo entries are stored separately. Your records stay in this browser. Export a JSON backup before clearing site data or switching devices.
+Switch between English and Italian in the header. The separate [online edition](https://si.castellanis.org/) uses accounts and is in Italian. Local data is never transferred automatically. Demo entries are stored separately. Your records stay in this browser. Export a JSON backup before clearing site data or switching devices.
 
 ## Italiano
 
 Organizza compiti e verifiche, segui la media per materia e calcola il voto che ti serve per raggiungere un obiettivo. Puoi provare la demo con dati inventati e uscire per iniziare con un quaderno vuoto.
 
-Gratis, senza account. I dati restano nel browser. Esporta un backup JSON da **Dati** prima di cambiare dispositivo o cancellare i dati del sito.
+La versione locale è gratuita e senza account. Il pulsante EN/IT cambia lingua. La [versione con account](https://si.castellanis.org/) ha un archivio separato. I dati restano nel browser. Esporta un backup JSON da **Dati** prima di cambiare dispositivo o cancellare i dati del sito.
 
 ## Feedback
 
