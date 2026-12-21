@@ -507,7 +507,47 @@ $('#cancelGradeEdit').addEventListener('click',()=>finishGradeEdit());
 $('#gradeInput').addEventListener('change',event=>updateGradePreview(event.currentTarget.value));
 $('#chartSubject').addEventListener('change',renderTrendChart);
 $('#taskForm').addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget;data.tasks.push({id:uid(),title:form.elements.title.value.trim(),subject:form.elements.subject.value,due:form.elements.due.value,kind:form.elements.kind.value,difficulty:Number(form.elements.difficulty.value),status:'Da fare'});save();form.reset();form.elements.due.value=localDate();toast(tr('Impegno aggiunto'))});
-$('#calculatorForm').addEventListener('submit',event=>{event.preventDefault();const f=event.currentTarget,subject=f.elements.subject.value,target=Number(f.elements.target.value),count=Number(f.elements.count.value),list=gradesFor(subject),current=average(list),required=(target*(list.length+count)-list.reduce((s,g)=>s+g.value,0))/count;const output=$('#calculatorResult');if(required>10)output.textContent=(english?`With ${count} more grades you would need an average of ${required.toFixed(2)}, above 10.`:`Con ${count} ${count===1?'voto':'voti'} non basta: servirebbe una media di ${required.toFixed(2).replace('.',english?'.':',')}, oltre il 10.`);else if(required<=1)output.textContent=(english?`Your current grades already meet your target.`:`Hai già raggiunto la media obiettivo ${target.toFixed(1).replace('.',english?'.':',')} con i voti attuali.`);else output.textContent=(english?`You need an average of ${required.toFixed(2)} over the next ${count} ${count===1?'grade':'grades'} to reach ${target.toFixed(1)}.`:`Ti serve una media di ${required.toFixed(2).replace('.',english?'.':',')} nei prossimi ${count} ${count===1?'voto':'voti'} per arrivare a ${target.toFixed(1).replace('.',english?'.':',')}.`)});
+$('#calculatorForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const {subject, target: targetField, count: countField} = event.currentTarget.elements;
+  const target = Number(targetField.value);
+  const count = Number(countField.value);
+  const grades = gradesFor(subject.value);
+
+  // The target uses tenths, and recorded grades use quarter-point units.
+  // Round the required total for all future grades up, not each grade separately.
+  const targetTenths = Math.round(target * 10);
+  const currentUnits = grades.reduce((sum, grade) => sum + Math.round(grade.value * 4), 0);
+  const neededUnits = Math.ceil((2 * targetTenths * (grades.length + count) - 5 * currentUnits) / 5);
+  const goal = target.toFixed(1).replace('.', english ? '.' : ',');
+  const output = $('#calculatorResult');
+
+  if (neededUnits > 40 * count) {
+    output.textContent = english
+      ? `You can't reach an average of ${goal} with ${count} more ${count === 1 ? 'grade' : 'grades'}, even with full marks.`
+      : `Non puoi arrivare alla media del ${goal} con ${count} ${count === 1 ? 'voto' : 'voti'}, nemmeno prendendo il massimo.`;
+    return;
+  }
+
+  const minimumUnits = Math.max(4 * count, neededUnits);
+  if (count === 1) {
+    const grade = formatGrade(minimumUnits / 4);
+    output.textContent = english
+      ? `Aim for at least ${grade} on your next grade to reach ${goal}.`
+      : `Punta ad almeno ${grade} al prossimo voto per arrivare alla media del ${goal}.`;
+    return;
+  }
+
+  // Split the minimum total into valid grades that differ by at most a quarter.
+  const lowerUnits = Math.floor(minimumUnits / count);
+  const extra = minimumUnits % count;
+  const example = Array.from({length: count}, (_, i) =>
+    formatGrade((lowerUnits + (i < extra ? 1 : 0)) / 4)
+  ).join(', ');
+  output.textContent = english
+    ? `To reach ${goal}, here is one minimum combination for your next ${count} grades: ${example}.`
+    : `Per arrivare alla media del ${goal}, ti basta una combinazione come questa nei prossimi ${count} voti: ${example}.`;
+});
 document.addEventListener('click',event=>{
   const target = event.target;
   if (target.closest('#clearGradeFilter')) {
