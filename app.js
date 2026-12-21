@@ -191,6 +191,21 @@ if(english){
 const SUBJECTS=['Arte','Fisica','Italiano','Inglese','Motoria','Matematica','Storia','Scienze','Informatica','Filosofia'];
 const DEMO_MODE=new URLSearchParams(location.search).has('demo');
 const STORAGE_KEY=`quaderno-data-v1${DEMO_MODE?'-demo':''}`;
+// Keep old browser archives accessible on their original origin.
+const legacyMode=new URLSearchParams(location.search).has('local');
+const onlineURL=new URL('https://si.castellanis.org/');
+if(localStorage.getItem(languageKey))onlineURL.searchParams.set('lang',english?'en':'it');
+const onlineCard=document.getElementById('online');
+onlineCard.querySelector('a').href=onlineURL.href;
+if(!DEMO_MODE){
+  if(location.hostname==='alessiocastellani2010-arch.github.io' && !legacyMode && navigator.onLine && !localStorage.getItem(STORAGE_KEY)){
+    location.replace(onlineURL.href);
+  }
+  onlineCard.querySelector('a').textContent=english?'Open Quaderno · Guest or account ↗':'Apri Quaderno · Ospite o account ↗';
+  onlineCard.querySelector('small').textContent=english?
+    'This is your old local planner. To move it, export a JSON backup under Data and import it into an empty planner on the new site.':
+    'Questo è il vecchio quaderno locale. Per trasferirlo, esporta un backup JSON da Dati e importalo in un quaderno vuoto sul nuovo sito.';
+}
 const emptyData=()=>({grades:[],tasks:[],settings:{dark:false}});
 let data=loadData();
 let editingGradeId=null;
