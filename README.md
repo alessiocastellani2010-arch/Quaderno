@@ -1,21 +1,25 @@
 # Quaderno
 
-[Open Quaderno](https://alessiocastellani2010-arch.github.io/Quaderno/) · [Try sample data](https://alessiocastellani2010-arch.github.io/Quaderno/?demo=1)
+[Open Quaderno](https://si.castellanis.org/) · [Italiano](https://si.castellanis.org/?lang=it) · [English](https://si.castellanis.org/?lang=en) · [Demo](https://alessiocastellani2010-arch.github.io/Quaderno/?demo=1)
 
-A free school planner for grades on a 1–10 scale. Find out what score you need on your next test, track subject averages and decide which assignment to tackle first.
+Free school planner for grades on a 1–10 scale, target averages, homework and deadlines. Choose English or Italian in the header.
 
-Switch between English and Italian in the header. The separate [online edition](https://si.castellanis.org/) uses accounts and is in Italian. Local data is never transferred automatically. Demo entries are stored separately. Your records stay in this browser. Export a JSON backup before clearing site data or switching devices.
+- **Guest** saves work only in the current browser. Export a JSON backup before clearing site data.
+- **Free account** syncs changes across devices. Use Friends to exchange private invitations and choose which results to share. Sharing is off by default.
+- **Moving from guest to account** works in the same browser on the main site. Sign in to an empty account and select Copy guest data. The guest copy stays in this browser.
 
 ## Italiano
 
-Organizza compiti e verifiche, segui la media per materia e calcola il voto che ti serve per raggiungere un obiettivo. Puoi provare la demo con dati inventati e uscire per iniziare con un quaderno vuoto.
+Quaderno è gratuito. Scegli **Continua come ospite** per salvare i dati nel browser oppure crea un **account** per sincronizzare voti e impegni tra dispositivi. Con Amici puoi invitare una persona e scegliere quali risultati condividere.
 
-La versione locale è gratuita e senza account. Il pulsante EN/IT cambia lingua. La [versione con account](https://si.castellanis.org/) ha un archivio separato. I dati restano nel browser. Esporta un backup JSON da **Dati** prima di cambiare dispositivo o cancellare i dati del sito.
+Se usi lo stesso browser sul sito principale, puoi copiare i dati ospite in un account vuoto. La copia locale rimane sul dispositivo.
 
-## Feedback
+## GitHub Pages
 
-If Quaderno helps you, star this repository. Per segnalare problemi usa le Issues con esempi inventati. Never post real grades, names or backup files.
+[Previous local planner / Vecchio quaderno locale](https://alessiocastellani2010-arch.github.io/Quaderno/?local=1)
 
-## Local preview
+This repository contains the original local planner and demo. New visitors go to the unified app hosted on si.castellanis.org. Old browser data stays on GitHub Pages. Export a JSON backup under Data and import it into an empty planner on the main site. Import replaces the target planner.
 
-Run `python -m http.server 8000 --bind 127.0.0.1` in this folder and open http://127.0.0.1:8000/?demo=1.
+Per trasferire i dati della versione GitHub, apri il vecchio quaderno nello stesso browser, scegli Dati → Esporta backup JSON e importa il file in un quaderno vuoto sul sito principale. L’importazione sostituisce i dati di destinazione.
+
+Please use fictional examples in Issues. Never post account details, real grades or backups.
