@@ -1071,6 +1071,18 @@ if(guest)reportPresence();
 
 if(window.quadernoDesktop){
   let trayReady=false;
+  const updates=document.createElement('button');
+  updates.className='secondary-button';
+  updates.textContent=english?'Check for updates':'Cerca aggiornamenti';
+  updates.onclick=async()=>{
+    const label=updates.textContent;
+    updates.disabled=true;
+    updates.textContent=english?'Checking…':'Controllo…';
+    try{await window.quadernoDesktop.checkUpdate()}
+    catch{toast(english?'Update service unavailable':'Servizio aggiornamenti non disponibile','error')}
+    finally{updates.textContent=label;updates.disabled=false}
+  };
+  document.querySelector('#settings').append(updates);
   let planned='';
   function planEvenings(){
     const counts=new Map();

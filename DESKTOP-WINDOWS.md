@@ -17,8 +17,10 @@ Il riepilogo di oggi resta disponibile con app aperta.
 
 Con Node e npm nel PATH esegui npm.cmd ci e npm.cmd run dist.
 Il risultato dist/Quaderno-Setup.exe è senza firma e non viene pubblicato.
-Electron controlla GitHub Releases all'avvio e ogni 24 ore e installa al termine
-della sessione. Per distribuire dopo approvazione incrementare la versione,
+Electron controlla GitHub Releases all'avvio, ogni 24 ore e da Dati →
+Cerca aggiornamenti. Conferma prima il download e poi Aggiorna e riavvia.
+Se scegli Più tardi, puoi riprendere da Dati. Il progresso del download
+appare nella barra delle applicazioni. Per distribuire incrementare la versione,
 firmare la build e allegare latest.yml, exe e relativo blockmap alla release
 vX.Y.Z. Prima della distribuzione configurare anche la verifica del firmatario.
 La build di prova non verifica l'identità di un editore Authenticode.

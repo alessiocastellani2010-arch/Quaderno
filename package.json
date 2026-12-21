@@ -1,6 +1,6 @@
 {
   "name": "quaderno-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Quaderno school planner for Windows",
   "main": "main.js",
   "author": "Quaderno",
@@ -29,6 +29,7 @@
     },
     "files": [
       "main.js",
+      "updates.js",
       "schedule.js",
       "icon.png",
       "preload.js",

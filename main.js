@@ -85,14 +85,18 @@ else app.whenReady().then(() => {
     n.on('click',show);
     n.show();
   });
-  win.loadURL(origin);
   if(app.isPackaged){
     const {autoUpdater}=require('electron-updater');
-    autoUpdater.on('before-quit-for-update',()=>{quitting=true});
-    autoUpdater.on('error',e=>console.warn(e.message));
-    const check=()=>autoUpdater.checkForUpdates().catch(e=>console.warn(e.message));
-    check();
-    setInterval(check,24*3600000);
+    const check=require('./updates')(autoUpdater,win,require('electron').dialog,()=>{
+      quitting=true;
+      autoUpdater.quitAndInstall(true,true);
+    });
+    ipcMain.handle('check-update',event=>{
+      if(event.senderFrame===win.webContents.mainFrame)return check(true);
+    });
+    win.webContents.once('did-finish-load',()=>check(false));
+    setInterval(()=>check(false),24*3600000);
   }
+  win.loadURL(origin);
 });
 app.on('window-all-closed',()=>app.quit());
