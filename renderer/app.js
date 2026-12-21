@@ -430,7 +430,7 @@ if(english){
   }
 }
 async function refreshPlanner(){
-  if(guest||!accountUsername||refreshing||document.hidden||pendingSwipe||inlineEdit||editingGradeId!==null||!$('#saveBanner').hidden)return;
+  if(guest||!accountUsername||refreshing||pendingSwipe||inlineEdit||editingGradeId!==null||!$('#saveBanner').hidden)return;
   refreshing=true;
   try{
     const serial=saveSerial;
@@ -448,10 +448,18 @@ async function refreshPlanner(){
   }catch{if($('#saveBanner').hidden)syncLabel('Connessione assente')}
   finally{refreshing=false}
 }
-setInterval(refreshPlanner,20000);
+let refreshTimer;
+function scheduleRefresh(){
+  clearInterval(refreshTimer);
+  refreshTimer=setInterval(refreshPlanner,document.hidden?30000:5000);
+}
+scheduleRefresh();
 window.addEventListener('focus',refreshPlanner);
 window.addEventListener('online',refreshPlanner);
-document.addEventListener('visibilitychange',refreshPlanner);
+document.addEventListener('visibilitychange',()=>{
+  scheduleRefresh();
+  if(!document.hidden)refreshPlanner();
+});
 
 /* Quaderno: app senza framework, dati locali nel browser. */
 const SUBJECTS=['Arte','Fisica','Italiano','Inglese','Motoria','Matematica','Storia','Scienze','Informatica','Filosofia'];

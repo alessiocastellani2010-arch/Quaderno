@@ -48,7 +48,6 @@ async function start(offline=true){
  return !!(await send('data',{data:s.data,revision:s.revision},s.csrf)).revision;
  },credentials);
  assert(result);
- await p.reload();
  await p.waitForFunction(()=>accountUsername && !data.settings.dark && data.tasks[0].title==='Edge test');
  console.log('Sync OK');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await b?.close();await app?.close()});

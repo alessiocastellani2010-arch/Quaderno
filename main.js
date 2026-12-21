@@ -24,7 +24,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(path.join(__dirname,'renderer',asset)).href);
   });
   const win = new BrowserWindow({width:1180,height:820,autoHideMenuBar:true,
-    webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true}});
+    webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,backgroundThrottling:false}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(event,url)=>{
     if(new URL(url).origin!==origin || new URL(url).pathname!=='/') event.preventDefault();

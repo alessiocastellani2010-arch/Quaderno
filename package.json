@@ -1,6 +1,6 @@
 {
   "name": "quaderno-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Quaderno school planner for Windows",
   "main": "main.js",
   "author": "Quaderno",
@@ -18,7 +18,11 @@
   "build": {
     "appId": "org.castellanis.quaderno",
     "productName": "Quaderno",
-    "publish": {"provider":"github","owner":"alessiocastellani2010-arch","repo":"Quaderno"},
+    "publish": {
+      "provider": "github",
+      "owner": "alessiocastellani2010-arch",
+      "repo": "Quaderno"
+    },
     "artifactName": "Quaderno-Setup.exe",
     "directories": {
       "output": "dist"
