@@ -1,0 +1,82 @@
+/* Amici, allineati alle schede e ai colori di Quaderno */
+.tabbar { grid-template-columns:repeat(5,minmax(0,1fr)); padding-inline:6px; gap:0 }
+.tabbar .tab { min-width:0; padding-inline:1px }
+#friends {
+  --mine:#534bc9;
+  --theirs:#097569;
+  --warn:#a12e45;
+  padding-bottom:16px;
+  overflow-wrap:anywhere;
+}
+body.dark #friends { --mine:#bdb6ff; --theirs:#6ae1c9; --warn:#ffafba }
+#friends [hidden] { display:none!important }
+#friends h2 { margin:0 }
+#friends h3 { font-size:15px; margin:22px 0 8px; letter-spacing:-.02em }
+#friends :is(.intro,.hint,label) { font-size:13px; line-height:1.55 }
+#friends :is(button,input,select,summary) { min-height:44px }
+#friends :is(input,select) { font-size:16px; max-width:100% }
+body.dark #friends :is(input,select) { background:var(--bg) }
+#friends :is(button,summary) { cursor:pointer }
+#friends button:disabled { opacity:.62; cursor:progress }
+#friends button.primary-button { justify-content:center }
+#friends .friend-actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:12px }
+#friends .friend-actions button { flex:1 1 112px; margin:0; padding:8px 10px; line-height:1.3 }
+#friends .friend-tools { padding-block:6px }
+#friends .friend-tools[open] { padding-bottom:16px }
+#friends summary { font-weight:650; line-height:1.4; padding-block:11px }
+#friendRedeem { border-bottom:1px solid var(--line); padding-bottom:18px }
+#friendCode { font-family:ui-monospace,monospace; color:var(--mine); letter-spacing:.065em; font-weight:700 }
+#friendNotice:not(:empty) { padding:12px 14px; border-radius:14px; background:var(--surface);
+  color:var(--theirs); margin-bottom:12px; font-size:14px; line-height:1.45 }
+#friendNotice.friend-error:not(:empty) { color:var(--warn) }
+#friendsRetry { margin:0 0 12px }
+#friendOffer { border-color:var(--accent) }
+#friendResults .hint { margin:0 0 12px }
+.friend-line {
+  display:flex; align-items:center; gap:11px; width:100%; min-height:56px;
+  padding:13px 15px; margin:8px 0; border-radius:17px;
+  background:var(--surface); border:1px solid var(--line); color:var(--ink);
+  text-align:left; font:600 14px var(--font); font-variant-numeric:tabular-nums;
+}
+.friend-line strong { flex:1; min-width:0 }
+.friend-line[aria-expanded=true] { border-color:var(--accent) }
+.friend-line[aria-expanded=true] span:last-child { transform:rotate(90deg) }
+.friend-line .friend-rank { display:grid; place-items:center; min-width:30px; height:30px;
+  border-radius:10px; background:var(--accent-soft); color:var(--mine) }
+.friend-line.friend-me { background:var(--accent-soft); color:var(--mine); border-color:var(--mine) }
+#friendDetail { scroll-margin-top:12px; margin-top:14px }
+#friendDetail:empty { display:none }
+.friend-table { width:100%; margin-top:16px; border-collapse:collapse; table-layout:fixed;
+  font-size:13px; text-align:right; font-variant-numeric:tabular-nums }
+.friend-table :is(td,th) { padding:10px 2px; border-bottom:1px solid var(--line); vertical-align:middle }
+.friend-table th:first-child { width:32%; text-align:left }
+.friend-table tbody tr:first-child { font-weight:700; color:var(--mine) }
+.friend-table .comparison-value {
+  display:inline-block; min-width:min(100%, 5.2ch); padding:4px 3px; border-radius:8px;
+  white-space:nowrap; text-align:center; font-weight:700; color:var(--ink);
+}
+.friend-table .higher { color:#12613e; background:#d8f4e5 }
+.friend-table .lower { color:#a12640; background:#ffe3e8 }
+body.dark .friend-table .higher { color:#93ebbc; background:#163f35 }
+body.dark .friend-table .lower { color:#ffb1bf; background:#512637 }
+.friend-legend { display:flex; flex-wrap:wrap; gap:10px 16px; font-size:13px; margin-block:12px }
+#friends .series-0 { color:var(--mine) }
+#friends .series-1 { color:var(--theirs) }
+.friend-legend span:before { content:''; display:inline-block; width:18px; border-top:3px solid; margin:0 6px 3px 0 }
+.friend-legend .series-1:before { border-top-style:dashed }
+.friend-chart { display:block; width:100%; overflow:visible }
+.friend-chart path { stroke:var(--muted); stroke-opacity:.22; fill:none }
+.friend-chart text { font-size:12px; fill:var(--muted) }
+.friend-chart .friend-curve { stroke:currentColor; stroke-opacity:1; stroke-width:2.7; stroke-linejoin:round }
+.friend-chart .series-1 { stroke-dasharray:6 4 }
+.friend-subject { border-bottom:1px solid var(--line); font-size:14px }
+.friend-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:12px }
+.friend-columns > div { background:var(--accent-soft); border-radius:12px; padding:10px }
+.friend-columns p { display:flex; justify-content:space-between; gap:4px; flex-wrap:wrap; margin:10px 0 0 }
+.friend-columns small { color:var(--muted); font-size:12px }
+@media (max-width:380px) {
+  .tabbar .tab { font-size:11px }
+  #friends .form-card { padding-inline:12px }
+  .friend-table { font-size:12px }
+  .friend-line { padding-inline:10px; gap:7px }
+}

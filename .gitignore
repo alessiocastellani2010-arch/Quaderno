@@ -1,0 +1,7 @@
+node_modules/
+dist/
+icon.png
+__pycache__/
+renderer/*.py
+renderer/dashboard.*
+renderer/requirements.txt

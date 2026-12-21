@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f3ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Quaderno">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="friends.css?v=12">
+  <title>Quaderno — scuola</title>
+</head>
+<body class="account-auth">
+  <section id="authGate" class="auth-gate" aria-live="polite"><div id="sessionLoading" class="session-loading"><span class="session-spinner" aria-hidden="true"></span><span>Controllo sessione…</span></div>
+    <div class="auth-card">
+      <button type="button" class="text-button lang" style="float:right">EN</button><a class="brand auth-brand" href="#" aria-label="Quaderno"><img class="brand-logo" src="icon.svg" alt=""><span>quaderno</span></a>
+      <p class="eyebrow">Il tuo spazio personale</p>
+      <h1 id="authTitle">Accedi</h1>
+      <p class="intro" id="authIntro">Sincronizza voti e impegni tra dispositivi e usa Amici gratis.</p>
+      <form id="loginForm">
+        <label>Nome account<input name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+        <button class="primary-button" type="submit">Accedi <span>→</span></button>
+      </form>
+      <form id="registerForm" hidden>
+        <label>Nome account<input name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_.-]{3,24}" required></label>
+        <label>Password (almeno 12 caratteri)<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        <label>Codice invito (se richiesto)<input name="inviteCode" autocomplete="one-time-code" maxlength="128"></label>
+        <button class="primary-button" type="submit">Crea account <span>＋</span></button>
+      </form>
+      <button id="toggleAuthMode" class="link-button auth-toggle" type="button">Crea un account nuovo</button>
+      <button type="button" class="secondary-button" id="guestStart" style="margin-top:12px;width:100%">Continua come ospite</button>
+      <p class="auth-note">Gratis. I dati dell’ospite restano in questo browser. Per sincronizzarli e usare Amici, accedi.</p><p class="hint">Gli accessi ospite sono conteggiati per browser con un codice casuale giornaliero.</p>
+      <p id="authStatus" class="auth-status" role="status"></p>
+
+
+    </div>
+  </section>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Quaderno, pagina iniziale"><img class="brand-logo" src="icon.svg" alt=""><span>quaderno</span></a>
+      <button type="button" class="text-button lang" style="margin-left:auto">EN</button><button id="themeButton" class="icon-button" aria-label="Cambia tema" title="Cambia tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button>
+    </header>
+
+    <main>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px"><span id="syncState" role="status"></span><button hidden class="text-button signIn" type="button">Accedi o registrati</button></div>
+      <section id="home" class="page active">
+        <div class="welcome"><p class="eyebrow" id="todayLabel"></p><h1>La scuola,<br><span>in ordine.</span></h1><p class="intro">Un posto semplice per tenere il filo.</p></div>
+        <div class="summary-grid">
+          <article class="summary-card"><span class="card-label">Media generale</span><div class="average-gauge"><svg viewBox="0 0 90 90" role="img" aria-label="Media generale"><circle cx="45" cy="45" r="40"/><circle id="overallGauge" class="gauge-value" cx="45" cy="45" r="40"/><text id="overallAverage" x="45" y="45">—</text></svg></div><span class="card-foot" id="gradeCount">Ancora nessun voto</span></article>
+          <article class="summary-card accent-card"><span class="card-label">Da fare</span><strong id="taskCount">0</strong><span class="card-foot">compiti aperti</span></article>
+        </div>
+        <div class="today-group today-agenda">
+          <div class="section-heading"><h2>Prossime scadenze</h2><button class="text-button" data-page="tasks">Tutte <span>↗</span></button></div>
+          <div id="homeTasks" class="task-list"></div>
+          <article id="migrationNotice" class="migration-notice" hidden><button class="secondary-button" id="copyGuest" hidden>Copia i dati ospite</button><strong>Porta qui i voti precedenti</strong><p>Nella vecchia app esporta un backup JSON. Poi vai in Dati → Importa backup JSON per copiarlo in questo account.</p></article>
+        </div>
+        <div class="today-group today-subjects">
+          <div class="section-heading"><h2>Medie per materia</h2><button class="text-button" data-page="grades">Voti <span>↗</span></button></div>
+          <div id="subjectAverages" class="subject-list"></div>
+        </div>
+        <div class="today-group today-advice">
+          <div class="section-heading"><h2>Un consiglio per oggi</h2></div>
+          <div id="suggestions" class="suggestion-list"></div>
+        </div>
+      </section>
+
+      <section id="grades" class="page">
+        <div class="page-heading"><p class="eyebrow">Il tuo percorso</p><h1>Voti</h1><p class="intro">Registra i risultati e tieni d’occhio le medie.</p></div>
+        <form id="gradeForm" class="form-card">
+          <h2>Nuovo voto</h2>
+          <label>Materia<select name="subject" required></select></label>
+          <div class="form-row"><label>Voto<select id="gradeInput" name="grade" required aria-label="Seleziona il voto"><option value="">Scegli un voto</option></select><output id="gradePreview" class="grade-preview" aria-live="polite">Colore del voto</output></label><label>Data<input name="date" type="date" required></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option value="Scritto">Scritto</option><option value="Orale">Orale</option><option value="Pratico">Pratico</option><option value="Altro">Altro</option></select></label><label>Nota<input name="note" maxlength="100" placeholder="Facoltativa"></label></div>
+          <label class="check-row"><input type="checkbox" name="countsTowardAverage" checked><span>Questo voto fa media</span></label>
+          <button id="gradeSubmitButton" class="primary-button" type="submit"><span id="gradeSubmitText">Aggiungi voto</span><span id="gradeSubmitIcon">＋</span></button>
+          <button id="cancelGradeEdit" class="secondary-button cancel-edit" type="button" hidden>Annulla modifica</button>
+          <p class="hint">Seleziona un voto da 1 a 10, anche con quarti. Togli la spunta a “Questo voto fa media” per registrarlo senza includerlo nei calcoli.</p>
+        </form>
+        <div class="section-heading"><h2>Le tue medie</h2></div>
+        <div class="grade-legend" aria-label="Legenda colori dei voti"><span><i class="tone-excellent"></i>8–10</span><span><i class="tone-good"></i>6–7¾</span><span><i class="tone-ok"></i>5–5¾</span><span><i class="tone-poor"></i>1–4¾</span></div>
+        <div id="gradeAverages" class="subject-list"></div>
+        <div class="section-heading"><h2 id="gradeListTitle">Ultimi voti</h2></div>
+        <div id="activeGradeFilter" class="grade-filter" hidden><span>Materia: <strong id="activeGradeFilterName"></strong></span><button id="clearGradeFilter" class="text-button" type="button">Mostra tutti</button></div>
+        <div id="gradeList" class="grade-list"></div>
+        <details class="form-card calculator"><summary><strong>Calcola il voto necessario</strong><span>＋</span></summary>
+          <form id="calculatorForm" class="calculator-fields">
+            <label>Materia<select name="subject" required></select></label>
+            <div class="form-row"><label>Media obiettivo<input name="target" type="number" min="1" max="10" step="0.1" value="7" required></label><label>Prossimi voti<input name="count" type="number" min="1" max="10" value="1" required></label></div>
+            <button class="secondary-button" type="submit">Calcola</button><p id="calculatorResult" class="result" aria-live="polite"></p>
+          </form>
+        </details>
+      </section>
+
+      <section id="tasks" class="page">
+        <div class="page-heading"><p class="eyebrow">Un passo alla volta</p><h1>Impegni</h1><p class="intro">Compiti e verifiche, con le scadenze in vista.</p></div>
+        <form id="taskForm" class="form-card">
+          <h2>Nuovo impegno</h2>
+          <label>Titolo<input name="title" maxlength="90" placeholder="es. Esercizi pagina 42" required></label>
+          <div class="form-row"><label>Materia<select name="subject" required></select></label><label>Scadenza<input name="due" type="date" required></label></div>
+          <div class="form-row"><label>Tipo<select name="kind"><option value="Compito">Compito</option><option value="Verifica">Verifica</option><option value="Interrogazione">Interrogazione</option><option value="Altro">Altro</option></select></label><label>Difficoltà<select name="difficulty"><option value="1">Tranquilla</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label></div>
+          <button class="primary-button" type="submit">Aggiungi impegno <span>＋</span></button>
+        </form>
+        <div class="section-heading"><h2>Priorità</h2><span class="small-note">Scadenza · difficoltà · media</span></div>
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <section id="friends" class="page" aria-labelledby="friendsTitle">
+        <div class="page-heading"><p class="eyebrow">Percorsi a confronto</p><h1 id="friendsTitle">Amici</h1>
+          <p class="intro">Confronta i progressi e scegli quali risultati mostrare.</p>
+        </div>
+        <div hidden id="guestFriends" class="form-card"><p>Usa un account gratuito per aggiungere amici e scegliere cosa condividere.</p><button class="primary-button signIn" type="button">Accedi o registrati</button></div><div id="friendNotice" role="status" aria-live="polite"></div>
+        <button type="button" class="secondary-button" id="friendsRetry" hidden>Riprova</button>
+        <article class="form-card" id="friendOffer" hidden>
+          <h2>Invito di <span id="inviterName"></span></h2>
+          <p class="intro" id="offerText"></p>
+          <div class="friend-actions">
+            <button type="button" class="primary-button" id="friendAccept">Accetta</button>
+            <button type="button" class="secondary-button" id="friendDecline">Rifiuta</button>
+          </div>
+        </article>
+        <div id="friendAccount" hidden>
+          <details class="form-card friend-tools" id="friendTools">
+            <summary>Aggiungi un amico</summary>
+            <form id="friendRedeem">
+              <label>Hai ricevuto un codice?
+                <input name="code" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required>
+              </label>
+              <button class="secondary-button" type="submit">Controlla invito</button>
+            </form>
+            <h3>Il tuo invito</h3>
+            <p class="hint">Valido 24 ore per una sola persona. Invia il codice o il link in privato.</p>
+            <p class="hint" id="invitePrivacy"></p>
+            <div id="friendCodeBox" hidden>
+              <label>Codice amicizia<input id="friendCode" readonly></label>
+              <label>Link d’invito<input id="friendURL" readonly></label>
+              <p id="friendExpiry" class="hint"></p>
+              <div class="friend-actions">
+                <button class="secondary-button" type="button" id="copyCode">Copia codice</button>
+                <button class="secondary-button" type="button" id="copyURL">Copia link</button>
+              </div>
+            </div>
+            <div class="friend-actions">
+              <button type="button" class="primary-button" id="friendGenerate">Genera codice</button>
+              <button type="button" class="secondary-button" id="friendRevoke" hidden>Revoca</button>
+            </div>
+          </details>
+          <form id="friendPrivacy" class="form-card">
+            <h2>Cosa vedono i tuoi amici</h2>
+            <label>Condivisione con tutti gli amici
+              <select id="friendLevel" aria-describedby="friendPrivacyHint">
+                <option value="off">Nessun voto o media</option>
+                <option value="overall">Solo media generale</option>
+                <option value="subjects">Anche medie per materia</option>
+                <option value="grades">Anche singoli voti e andamento</option>
+              </select>
+            </label>
+            <p class="hint" id="friendPrivacyHint"></p>
+            <div class="friend-actions">
+              <button type="submit" class="primary-button">Salva scelta</button>
+              <button type="button" class="secondary-button" id="friendStop" hidden>Interrompi</button>
+            </div>
+          </form>
+          <div id="friendResults"></div>
+          <div id="friendDetail" tabindex="-1"></div>
+        </div>
+      </section>
+      <section id="settings" class="page"><div hidden id="guestSettings" class="form-card"><h1>Dati</h1><p>Dati ospite salvati solo in questo browser. Esporta un backup prima di cancellarli.</p></div><div id="accountOnly"><a id="privateStats" hidden class="secondary-button" href="/api/admin/">Statistiche private</a>
+        <div class="page-heading"><p class="eyebrow">Il tuo account</p><h1>Dati</h1><p class="intro">Accesso come <strong id="accountName"></strong>. I dati sono nel database del server.</p></div>
+        <article class="form-card privacy-card"><span class="privacy-icon">⌂</span><h2>Quaderno personale</h2><p>Ogni account ha voti, compiti e impostazioni separati. Esporta un backup ogni tanto. Per portare qui i voti già inseriti nella vecchia app, esporta il suo JSON e importalo qui.</p></article>
+        <div class="form-card data-actions"><h2>Account</h2><button id="logoutButton" class="secondary-button" type="button">Esci dall’account <span>↗</span></button></div>
+        <form id="passwordForm" class="form-card data-actions"><h2>Cambia password</h2><label>Password attuale<input name="oldPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><label>Nuova password (almeno 12 caratteri)<input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Ripeti la nuova password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button class="secondary-button" type="submit">Aggiorna password</button><p class="hint">Le altre sessioni verranno chiuse; questa resterà attiva.</p></form>
+        <div class="form-card data-actions"><h2>Altri dispositivi</h2><p>Chiude la sessione su tutti i dispositivi, incluso questo.</p><button id="logoutAllButton" class="secondary-button" type="button">Esci da tutti i dispositivi</button></div>
+        <form id="deleteAccountForm" class="form-card data-actions danger-card"><h2>Elimina account</h2><p>Elimina account, voti e impegni dal server. Questa operazione non si può annullare.</p><label>Conferma con la password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><button class="danger-button" type="submit">Elimina definitivamente l’account</button></form>
+        </div><div class="form-card data-actions"><h2>Backup</h2><button id="exportButton" class="secondary-button">Esporta backup JSON <span>↓</span></button><label class="file-button">Importa backup JSON <span>↑</span><input id="importFile" type="file" accept="application/json,.json" hidden></label><p class="hint">L’importazione sostituisce i dati del quaderno aperto.</p></div>
+        <div class="form-card data-actions"><h2>Importa CSV</h2><label class="file-button">Scegli un file CSV <span>↑</span><input id="csvFile" type="file" accept=".csv,text/csv" hidden></label><p class="hint">L’importazione aggiunge i dati senza sostituire quelli presenti. Usa le intestazioni: materia,voto,data,tipo,nota e/o titolo,materia,scadenza,difficolta,stato,tipo.</p><button id="csvExampleButton" class="link-button" type="button">Scarica un CSV di esempio</button><p id="csvStatus" class="hint" aria-live="polite"></p></div>
+        <div class="form-card data-actions"><h2>Promemoria</h2><button id="calendarExportButton" class="secondary-button">Esporta scadenze per Calendario <span>↗</span></button><p>Importando il file su iPhone, Calendario può avvisarti prima della scadenza. Le notifiche push direttamente dall’app richiedono HTTPS e un servizio di invio; un sito locale non può garantire avvisi quando l’app è chiusa.</p></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Navigazione principale">
+      <button class="tab active" data-page="home"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg></span>Oggi</button><button class="tab" data-page="grades"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v3m14-3v3M4 8h16v12H4zM8 12h3m-3 4h8"/></svg></span>Voti</button><button class="tab" data-page="tasks"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>Impegni</button>
+      <button type="button" class="tab" data-page="friends"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2c3 1 4 3 4 6"/></svg></span>Amici</button>
+      <button class="tab" data-page="settings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>Dati</button>
+    </nav>
+  </div>
+  <div id="saveBanner" class="save-banner" role="alert" hidden><span><strong>Non salvato</strong> – Riprova</span><button id="retrySave" type="button">Riprova</button></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="friends.js?v=20"></script>
+  <script src="app.js?v=22"></script>
+</body>
+</html>
