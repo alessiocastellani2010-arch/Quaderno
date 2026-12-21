@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="340" viewBox="0 0 1080 340">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#fff" opacity=".14"/></pattern></defs>
+<rect width="1080" height="340" rx="26" fill="#204839"/>
+<rect width="1080" height="340" rx="26" fill="url(#grid)"/>
+<g font-family="Arial,sans-serif" fill="#fffdf3">
+<text x="60" y="82" font-size="21" letter-spacing="4" fill="#c6e5bb">DIARIO SCOLASTICO</text>
+<text x="54" y="184" font-size="92" font-weight="700" letter-spacing="-5">Quaderno</text>
+<path d="M62 205Q230 187 471 201" stroke="#f8cb73" stroke-width="6" fill="none" stroke-linecap="round"/>
+<text x="60" y="268" font-size="28">Voti, obiettivi e scadenze</text>
+<g transform="translate(592 46) rotate(-3 210 124)" fill="#204839">
+<rect x="7" y="10" width="426" height="248" rx="17" fill="#102f26"/>
+<rect width="426" height="248" rx="17" fill="#fffdf3"/>
+<path d="M0 83H426M0 162H426" stroke="#cddad1"/>
+<text x="28" y="54" font-size="30" font-weight="bold">Matematica</text>
+<text x="28" y="133" font-size="25">Media attuale</text><text x="314" y="134" font-size="33" font-weight="bold">5,75</text>
+<rect x="294" y="178" width="108" height="55" rx="27" fill="#ffda8b"/>
+<text x="28" y="214" font-size="25">Per arrivare a 6</text><text x="319" y="216" font-size="32" font-weight="bold">6,5</text>
+<path d="M334 45l13 13 32-35" fill="none" stroke="#498253" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></svg>
