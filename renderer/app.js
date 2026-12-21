@@ -1060,8 +1060,27 @@ document.addEventListener('visibilitychange',reportPresence);
 if(guest)reportPresence();
 
 if(window.quadernoDesktop){
+  let planned='';
+  function planEvenings(){
+    const counts=new Map();
+    for(const task of data.tasks){
+      if(task.status==='Fatto')continue;
+      const date=new Date(task.due+'T18:00:00');
+      const at=date.setDate(date.getDate()-1);
+      if(at>Date.now())counts.set(at,(counts.get(at)||0)+1);
+    }
+    const rows=[...counts].sort(([a],[b])=>a-b).slice(0,128).map(([at,count])=>({at,count}));
+    const signature=JSON.stringify(rows);
+    if(signature===planned)return;
+    planned=signature;
+    window.quadernoDesktop.schedule(rows,english).catch(()=>{
+      if(planned===signature)planned='';
+      toast(english?'Could not schedule Windows reminders':'Impossibile programmare i promemoria Windows','error');
+    });
+  }
   function notifyDueTasks(){
     if(document.body.classList.contains('account-auth'))return;
+    planEvenings();
     const today=localDate();
     const due=data.tasks.filter(t=>t.status!=='Fatto'&&t.due===today);
     const key='due:'+ (guest?'guest':'user:'+accountUsername);

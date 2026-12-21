@@ -4,7 +4,12 @@ Il frontend unificato incluso usa lo stesso archivio ospite offline e online.
 Le richieste /api/ raggiungono si.castellanis.org via HTTPS.
 Nel browser originale scegli Dati → Esporta backup JSON. Apri un ospite vuoto
 in Quaderno e scegli Dati → Importa backup JSON. Sostituisce il quaderno aperto.
-I promemoria delle scadenze di oggi richiedono app aperta e notifiche consentite.
+Windows ricorda alle 18 locali gli impegni aperti di domani anche dopo l'uscita.
+Quaderno programma fino a 128 giornate del quaderno attivo. Abilita le notifiche
+Windows per Quaderno. Occorre un PC acceso con sessione attiva all'orario previsto.
+Le modifiche web arrivano alla prossima sincronizzazione con l'app aperta.
+Le scadenze aggiunte dopo le 18 non ricevono l'avviso anticipato.
+Il riepilogo di oggi resta disponibile con app aperta.
 
 Con Node e npm nel PATH esegui npm.cmd ci e npm.cmd run dist.
 Il risultato dist/Quaderno-Setup.exe è senza firma e non viene pubblicato.
