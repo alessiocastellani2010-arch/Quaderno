@@ -442,6 +442,10 @@ async function refreshPlanner(){
     if(serial!==saveSerial||pendingSwipe||inlineEdit||editingGradeId!==null)return;
     if(!latest.authenticated||latest.username!==accountUsername||latest.csrf!==csrfToken){location.reload();return}
     if(latest.revision>revision){
+      const known=new Set(data.tasks.map(t=>t.id));
+      // Today's additions already trigger the daily notification.
+      const added=latest.data.tasks.filter(t=>!known.has(t.id)&&t.status!=='Fatto'&&t.due!==localDate());
+      if(added.length)window.quadernoDesktop?.added(added.length,english);
       revision=latest.revision;data=latest.data;render();updateMigrationNotice();
     }
     syncLabel('Sincronizzato');
@@ -449,9 +453,15 @@ async function refreshPlanner(){
   finally{refreshing=false}
 }
 let refreshTimer;
+let background=false;
+window.quadernoDesktop?.onBackground(hidden=>{
+  background=hidden;
+  scheduleRefresh();
+  if(!hidden)refreshPlanner();
+});
 function scheduleRefresh(){
   clearInterval(refreshTimer);
-  refreshTimer=setInterval(refreshPlanner,document.hidden?30000:5000);
+  refreshTimer=setInterval(refreshPlanner,background||document.hidden?30000:5000);
 }
 scheduleRefresh();
 window.addEventListener('focus',refreshPlanner);
@@ -1042,7 +1052,7 @@ function dailyGuestToken(){
 }
 let presenceBusy=false;
 async function reportPresence(){
-  if(presenceBusy||document.hidden||document.body.classList.contains('account-auth')||(!guest&&!csrfToken))return;
+  if(presenceBusy||background||document.hidden||document.body.classList.contains('account-auth')||(!guest&&!csrfToken))return;
   presenceBusy=true;
   try{
     const headers={'Content-Type':'application/json'};
@@ -1060,6 +1070,7 @@ document.addEventListener('visibilitychange',reportPresence);
 if(guest)reportPresence();
 
 if(window.quadernoDesktop){
+  let trayReady=false;
   let planned='';
   function planEvenings(){
     const counts=new Map();
@@ -1080,6 +1091,10 @@ if(window.quadernoDesktop){
   }
   function notifyDueTasks(){
     if(document.body.classList.contains('account-auth'))return;
+    if(!guest&&accountUsername&&!trayReady){
+      window.quadernoDesktop.accountReady(english);
+      trayReady=true;
+    }
     planEvenings();
     const today=localDate();
     const due=data.tasks.filter(t=>t.status!=='Fatto'&&t.due===today);

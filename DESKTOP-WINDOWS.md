@@ -7,7 +7,11 @@ in Quaderno e scegli Dati → Importa backup JSON. Sostituisce il quaderno apert
 Windows ricorda alle 18 locali gli impegni aperti di domani anche dopo l'uscita.
 Quaderno programma fino a 128 giornate del quaderno attivo. Abilita le notifiche
 Windows per Quaderno. Occorre un PC acceso con sessione attiva all'orario previsto.
-Le modifiche web arrivano alla prossima sincronizzazione con l'app aperta.
+Con un account attivo, la X nasconde Quaderno nell'area di notifica.
+Il client controlla il server ogni 30 secondi in background e segnala i nuovi
+impegni, aggiornando i promemoria. Clic sull'icona per aprire, tasto destro
+→ Esci completamente per fermare i controlli. Dopo il riavvio del PC occorre
+avviare Quaderno. Gli avvisi già programmati restano affidati a Windows.
 Le scadenze aggiunte dopo le 18 non ricevono l'avviso anticipato.
 Il riepilogo di oggi resta disponibile con app aperta.
 
