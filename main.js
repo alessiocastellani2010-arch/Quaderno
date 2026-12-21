@@ -87,7 +87,14 @@ else app.whenReady().then(() => {
   });
   if(app.isPackaged){
     const {autoUpdater}=require('electron-updater');
-    const check=require('./updates')(autoUpdater,win,require('electron').dialog,()=>{
+    const check=require('./updates')(autoUpdater,win,require('electron').dialog,async installer=>{
+      const {isMachineInstall,startMachineUpdate}=require('./machine-update');
+      if(isMachineInstall(process.execPath)){
+        await startMachineUpdate(installer,app.getPath('downloads'));
+        quitting=true;
+        app.quit();
+        return;
+      }
       quitting=true;
       autoUpdater.quitAndInstall(true,true);
     });

@@ -1,7 +1,7 @@
 module.exports=function updates(updater,win,dialog,install){
   updater.autoDownload=false;
   updater.autoInstallOnAppQuit=false;
-  let busy=false,ready='',pending=false;
+  let busy=false,ready='',pending=false,installer;
   updater.on('error',error=>console.warn(error.message));
   updater.on('download-progress',info=>win.setProgressBar(info.percent/100));
   win.on('show',()=>{if(pending)check(false)});
@@ -30,14 +30,17 @@ module.exports=function updates(updater,win,dialog,install){
           t('Scarica aggiornamento','Download update'),
           t('Potrai scegliere quando riavviare.','You can choose when to restart.')))return;
         interactive=true;
-        try{await updater.downloadUpdate()}finally{win.setProgressBar(-1)}
+        try{
+          const files=await updater.downloadUpdate();
+          installer={source:files?.[0],sha512:result.updateInfo.files?.find(f=>/\.exe$/i.test(f.url))?.sha512};
+        }finally{win.setProgressBar(-1)}
         ready=version;
       }
       if(!win.isVisible()){pending=true;return}
       interactive=true;
       if(!await prompt('Quaderno '+ready+t(' è pronto.',' is ready.'),t('Aggiorna e riavvia','Update and restart'),
         t('Completa prima le modifiche nei moduli aperti.','Finish any open forms first.')))return;
-      if(await win.webContents.executeJavaScript('canLeave()'))install();
+      if(await win.webContents.executeJavaScript('canLeave()'))await install(installer);
       else await prompt(t('Salva le modifiche prima di aggiornare.','Save your changes before updating.'));
     }catch(error){
       console.warn(error.message);

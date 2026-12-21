@@ -24,6 +24,9 @@ appare nella barra delle applicazioni. Per distribuire incrementare la versione,
 firmare la build e allegare latest.yml, exe e relativo blockmap alla release
 vX.Y.Z. Prima della distribuzione configurare anche la verifica del firmatario.
 La build di prova non verifica l'identità di un editore Authenticode.
+Per installazioni in Program Files il client copia il pacchetto in una nuova
+cartella Quaderno-* in Download e controlla SHA-512 prima di richiedere
+l'autorizzazione Windows. Dopo l'aggiornamento la copia si può eliminare.
 
 Per node smoke.cjs avviare separatamente una copia del server unificato
 su 127.0.0.1:18291 con database temporaneo vuoto e registrazione libera.

@@ -30,6 +30,7 @@
     "files": [
       "main.js",
       "updates.js",
+      "machine-update.js",
       "schedule.js",
       "icon.png",
       "preload.js",
