@@ -1,6 +1,6 @@
 // Web PWA service worker for the unified Quaderno renderer.
 // Keep the asset URLs in sync with index.html and bump VERSION each release.
-const VERSION = '20261222-1';
+const VERSION = '20261222-2';
 const PREFIX = 'quaderno-web-shell-';
 const CACHE = PREFIX + VERSION;
 const scope = new URL(self.registration.scope);
@@ -30,6 +30,17 @@ self.addEventListener('install', event => {
       }
       return [href, response];
     }));
+    // A rollout must not install a new HTML shell with an older asset list.
+    const shellResponse = entries.find(([href]) => href === SHELL)[1];
+    const html = await shellResponse.clone().text();
+    const declared = new Set([...html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)]
+      .map(match => new URL(match[1], SHELL))
+      .filter(asset => asset.origin === scope.origin && /\.(?:css|js)$/i.test(asset.pathname))
+      .map(asset => asset.href));
+    const expected = [...ASSETS.keys()].filter(href => /\.(?:css|js)$/i.test(new URL(href).pathname));
+    if (declared.size !== expected.length || expected.some(href => !declared.has(href))) {
+      throw new Error('Offline shell and asset versions do not match');
+    }
     const cache = await caches.open(CACHE);
     try {
       await Promise.all(entries.map(([href, response]) => cache.put(href, response)));
@@ -62,15 +73,11 @@ self.addEventListener('fetch', event => {
        target.pathname === new URL('index.html', scope).pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      try {
-        const response = await fetch(request);
-        if (response.status < 500) return response;
-        return (await cache.match(SHELL)) || response;
-      } catch (error) {
-        const cached = await cache.match(SHELL);
-        if (cached) return cached;
-        throw error;
-      }
+      // Keep every controlled page on the installed shell version until
+      // its matching new service worker has fully installed and activated.
+      // The browser checks the service worker for updates on navigation.
+      const cached = await cache.match(SHELL);
+      return cached || fetch(request);
     })());
   } else if (ASSETS.has(target.href) && target.href !== SHELL) {
     // Versioned CSS and JS always come from the same installed bundle.
