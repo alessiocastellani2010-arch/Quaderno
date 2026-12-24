@@ -1,0 +1,30 @@
+.sync-strip,.offline-title,.offline-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sync-strip{color:var(--accent);font-weight:600;min-height:36px;font-size:13px;margin:6px 0 12px}
+.sync-strip #syncState{display:flex;align-items:center;gap:8px}
+.sync-strip #syncState:before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:currentColor}
+.sync-strip.attention #syncState{color:#994411}
+.dark .sync-strip.attention #syncState{color:#ffd39c}
+#offlineShortcut{background:var(--accent-soft);padding:8px 12px;border-radius:24px;color:var(--accent)}
+#offlinePanel{scroll-margin:20px;display:grid;gap:14px;min-width:0}
+#offlinePanel h2,#offlinePanel h3,#offlinePanel p{margin:0}
+#offlinePanel p,#offlineStats,#unlockForm p{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#offlineStats{color:var(--accent);font-weight:600}
+#offlinePanel form,#choices{display:grid;gap:12px}
+#unlockForm,#choices{background:var(--accent-soft);padding:16px;border-radius:16px;margin-block:16px}
+#unlockForm label:first-child{margin-top:0}
+#unlockForm p{color:var(--ink);margin:12px 0 0}
+#localBadge{background:var(--accent-soft);color:var(--accent);padding:5px 10px;font-size:12px;font-weight:650;border-radius:30px}
+#localMessage:empty{display:none}
+#localMessage{font-weight:600;color:var(--accent)}
+#choices button{white-space:normal;overflow-wrap:anywhere;height:auto;padding:14px;justify-content:flex-start;text-align:left;display:block;width:100%}
+.offline-actions button{flex:1 1 124px;font-size:14px}
+#completedTasks{margin-block:18px}
+#completedTasks summary{font-weight:650;padding:12px 0;cursor:pointer}
+#completedTasks .task-item{opacity:.9}
+#cancelTask,#offlinePanel .link-button{padding:10px 0;color:var(--accent)}
+.task-controls{flex-wrap:wrap}
+.task-controls .edit-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+@media(max-width:390px){.task-controls{justify-content:flex-end;gap:3px}.task-controls select{max-width:108px}}
+
+.privacy-card .privacy-icon{display:none}
+#lockChoice{margin-top:0}

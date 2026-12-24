@@ -11,7 +11,7 @@ else app.whenReady().then(() => {
   const {session, ipcMain, Notification} = require('electron');
   session.defaultSession.webRequest.onBeforeSendHeaders({urls:[origin+'/api/*']}, (details, callback)=>{
     const headers = details.requestHeaders;
-    if(details.method === 'POST') headers.Origin = origin;
+    if(['POST','PUT','PATCH'].includes(details.method)) headers.Origin = origin;
     callback({requestHeaders:headers});
   });
   protocol.handle(test?'http':'https', async request => {
@@ -19,7 +19,7 @@ else app.whenReady().then(() => {
     if (url.origin !== origin) return Response.error();
     if (url.pathname.startsWith('/api/')) {
       if(test && process.env.TEST_OFFLINE==='1') return Response.error();
-      if(request.method==='POST' && request.headers.get('origin') && request.headers.get('origin')!==origin) return Response.error();
+      if(['POST','PUT','PATCH'].includes(request.method) && request.headers.get('origin') && request.headers.get('origin')!==origin) return Response.error();
       const response=await net.fetch(request,{bypassCustomProtocolHandlers:true, credentials:request.credentials==='omit'?'omit':'include', redirect:'error'});
       if(!test && response.ok && ['/api/logout','/api/account/logout-all','/api/account/delete'].includes(url.pathname)){
         await require('./schedule')([],false).catch(e=>console.warn(e.message));
@@ -27,10 +27,10 @@ else app.whenReady().then(() => {
       return response;
     }
     const asset = url.pathname === '/' ? '/index.html' : url.pathname;
-    if (!['/index.html','/app.js','/friends.js','/style.css','/friends.css','/icon.svg','/manifest.webmanifest'].includes(asset)) return Response.error();
+    if (!require('./renderer-assets.cjs').includes(asset.slice(1))) return Response.error();
     return net.fetch(pathToFileURL(path.join(__dirname,'renderer',asset)).href);
   });
-  const win = new BrowserWindow({width:1180,height:820,autoHideMenuBar:true,
+  const win = new BrowserWindow({show:!test,width:1180,height:820,autoHideMenuBar:true,
     webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,backgroundThrottling:false}});
   const {Tray,Menu,nativeImage}=require('electron');
   function show(){
@@ -77,7 +77,7 @@ else app.whenReady().then(() => {
     return true;
   });
   ipcMain.on('due',(event,count,en,added)=>{
-    if(event.senderFrame!==win.webContents.mainFrame || !Number.isSafeInteger(count) || count<1 || !Notification.isSupported()) return;
+    if(test || event.senderFrame!==win.webContents.mainFrame || !Number.isSafeInteger(count) || count<1 || !Notification.isSupported()) return;
     const label=added?(en?'New tasks synced: ':'Nuovi impegni sincronizzati: '):(en?'Due today: ':'Impegni di oggi: ');
     const n=new Notification({title:'Quaderno',body:label+count});
     n.on('show',()=>console.info('Reminder shown'));

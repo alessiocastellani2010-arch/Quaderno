@@ -32,7 +32,7 @@ window.quadernoFriends = (()=>{
       });
       const result = await response.json().catch(()=>null);
       if (response.status===401) {
-        location.reload();
+        window.dispatchEvent(new Event("quaderno-expired"));
         throw new Error(tr('Sessione scaduta. Accedi di nuovo.'));
       }
       if (!response.ok || !result) {
@@ -457,6 +457,7 @@ window.quadernoFriends = (()=>{
   window.addEventListener('focus',syncNow);
 
   return {
+    pause(){ready=false;selected=null;expandedSubjects.clear();reset()},
     accountReady(){
       ready = true;
       if (pending) showPage('friends');

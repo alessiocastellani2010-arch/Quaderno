@@ -1,13 +1,15 @@
 {
   "name": "quaderno-desktop",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "description": "Quaderno school planner for Windows",
   "main": "main.js",
   "author": "Quaderno",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
-    "predist": "node -e \"require('sharp')('renderer/icon.svg',{density:600}).resize(512,512).png().toFile('icon.png')\""
+    "predist": "node -e \"require('sharp')('renderer/icon.svg',{density:600}).resize(512,512).png().toFile('icon.png')\"",
+    "sync": "node sync-renderer.cjs",
+    "check:renderer": "node sync-renderer.cjs --check"
   },
   "devDependencies": {
     "electron": "^42",
@@ -34,10 +36,17 @@
       "schedule.js",
       "icon.png",
       "preload.js",
-      "renderer/*.{css,svg,webmanifest}",
+      "renderer-assets.cjs",
       "renderer/index.html",
       "renderer/app.js",
-      "renderer/friends.js"
+      "renderer/friends.js",
+      "renderer/offline.js",
+      "renderer/offline-ui.js",
+      "renderer/style.css",
+      "renderer/friends.css",
+      "renderer/offline.css",
+      "renderer/icon.svg",
+      "renderer/manifest.webmanifest"
     ],
     "win": {
       "target": [

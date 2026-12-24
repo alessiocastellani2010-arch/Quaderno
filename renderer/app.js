@@ -344,43 +344,10 @@ if(['it','en'].includes(params.get('lang')))localStorage.setItem(languageKey,par
 const english=(localStorage.getItem(languageKey)||navigator.language.split('-')[0])==='en';
 const locale=english?'en-GB':'it-IT';
 function tr(s){return english && Object.hasOwn(translations,s)?translations[s]:s}
-let saveSerial=0,refreshing=false;
 function syncLabel(label){document.getElementById('syncState').textContent=tr(label)}
-function validPlanner(p){
-  return p && ['grades','tasks'].every(key=>Array.isArray(p[key])&&p[key].every(item=>
-    item && typeof item.id==='string' && SUBJECTS.includes(item.subject) &&
-    (key==='grades'?Number.isFinite(item.value)&&typeof item.date==='string':typeof item.title==='string'&&typeof item.due==='string')));
-}
-function readGuest(){
-  const raw=localStorage.getItem(guestKey);
-  if(!raw)return emptyData();
-  const planner=JSON.parse(raw);
-  if(!validPlanner(planner))throw Error('Invalid planner');
-  return planner;
-}
-function hasGuest(){
-  try{const p=readGuest();return Boolean(p.grades.length||p.tasks.length)}catch{return false}
-}
-function openGuest(){
-  try{data=readGuest()}catch{
-    document.getElementById('sessionLoading').hidden=true;
-    setAuthMessage(english?'Guest data could not be opened.':'Impossibile aprire i dati ospite.');return
-  }
-  $('#accountOnly').hidden=true;
-  $('#migrationNotice').hidden=true;
-  $('#guestFriends').hidden=$('#guestSettings').hidden=false;
-  $$('.signIn').forEach(button=>button.hidden=false);
-  document.body.classList.remove('account-auth');
-  syncLabel('Ospite');render();restorePage();
-}
-async function saveGuest(){
-  try{
-    localStorage.setItem(guestKey,JSON.stringify(data));
-    showSaveBanner(false);
-    pendingSaveSuccess.splice(0).forEach(action=>action());
-    return true;
-  }catch{showSaveBanner(true);toast(tr('Salvataggio locale non riuscito. Esporta un backup.'),'error');return false}
-}
+let guestData=null;
+function readGuest(){return Planner.copy(guestData||emptyData())}
+function hasGuest(){return !!(guestData?.grades.length||guestData?.tasks.length)}
 async function canLeave(){
   await saveQueue;
   if(!document.getElementById('saveBanner').hidden){toast(tr('Riprova il salvataggio prima di uscire.'),'error');return false}
@@ -399,11 +366,11 @@ function navigateMode(asGuest){
 document.getElementById('guestStart').onclick=()=>navigateMode(true);
 document.querySelectorAll('.signIn').forEach(b=>b.onclick=async()=>{if(await canLeave())navigateMode(false)});
 document.getElementById('copyGuest').onclick=async()=>{
-  if(guest||!accountUsername||data.grades.length||data.tasks.length||!hasGuest())return;
+  if(guest||!accountUsername||data.grades.length||data.tasks.length||!hasGuest()||busySaving||failedSave)return;
   if(!confirm(tr('Copia voti e impegni in questo account vuoto? La copia locale resterà sul dispositivo.')))return;
   const source=readGuest();
   data.grades=source.grades;data.tasks=source.tasks;
-  if(await save())toast(tr('Dati copiati'));
+  if(await save(true))toast(tr('Dati copiati'));
 };
 document.querySelectorAll('.lang').forEach(button=>{
   button.textContent=english?'IT':'EN';
@@ -429,57 +396,12 @@ if(english){
     document.querySelectorAll('['+name+']').forEach(el=>el.setAttribute(name,tr(el.getAttribute(name))));
   }
 }
-async function refreshPlanner(){
-  if(guest||!accountUsername||refreshing||pendingSwipe||inlineEdit||editingGradeId!==null||!$('#saveBanner').hidden)return;
-  refreshing=true;
-  try{
-    const serial=saveSerial;
-    await saveQueue;
-    if(serial!==saveSerial||!$('#saveBanner').hidden)return;
-    const response=await fetch('./api/session',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw Error();
-    const latest=await response.json();
-    if(serial!==saveSerial||pendingSwipe||inlineEdit||editingGradeId!==null)return;
-    if(!latest.authenticated||latest.username!==accountUsername||latest.csrf!==csrfToken){location.reload();return}
-    if(latest.revision>revision){
-      const known=new Set(data.tasks.map(t=>t.id));
-      // Today's additions already trigger the daily notification.
-      const added=latest.data.tasks.filter(t=>!known.has(t.id)&&t.status!=='Fatto'&&t.due!==localDate());
-      if(added.length)window.quadernoDesktop?.added(added.length,english);
-      revision=latest.revision;data=latest.data;render();updateMigrationNotice();
-    }
-    syncLabel('Sincronizzato');
-  }catch{if($('#saveBanner').hidden)syncLabel('Connessione assente')}
-  finally{refreshing=false}
-}
-let refreshTimer;
-let background=false;
-window.quadernoDesktop?.onBackground(hidden=>{
-  background=hidden;
-  scheduleRefresh();
-  if(!hidden)refreshPlanner();
-});
-function scheduleRefresh(){
-  clearInterval(refreshTimer);
-  refreshTimer=setInterval(refreshPlanner,background||document.hidden?30000:5000);
-}
-scheduleRefresh();
-window.addEventListener('focus',refreshPlanner);
-window.addEventListener('online',refreshPlanner);
-document.addEventListener('visibilitychange',()=>{
-  scheduleRefresh();
-  if(!document.hidden)refreshPlanner();
-});
-
-/* Quaderno: app senza framework, dati locali nel browser. */
 const SUBJECTS=['Arte','Fisica','Italiano','Inglese','Motoria','Matematica','Storia','Scienze','Informatica','Filosofia'];
 const emptyData=()=>({grades:[],tasks:[],settings:{dark:false}});
 let data=emptyData();
 let csrfToken='';
 let accountUsername='';
 let revision=1;
-let saveGeneration=0;
-let saveConflictCount=0;
 let saveQueue=Promise.resolve();
 let pendingSaveSuccess=[];
 let editingGradeId=null;
@@ -487,16 +409,11 @@ let selectedSubjectFilter=null;
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 
-function showSaveBanner(show){const banner=$('#saveBanner');if(banner)banner.hidden=!show;if(!guest)syncLabel(show?'Non salvato':'Sincronizzato')}
-async function reloadLatestAfterConflict(){const response=await fetch('./api/session',{signal:AbortSignal.timeout(10000),credentials:'same-origin',cache:'no-store'});const latest=await response.json().catch(()=>({}));if(!response.ok||!latest.authenticated||latest.username!==accountUsername){window.location.reload();return}csrfToken=latest.csrf;revision=Number(latest.revision)||1;data={...emptyData(),...latest.data,grades:Array.isArray(latest.data?.grades)?latest.data.grades:[],tasks:Array.isArray(latest.data?.tasks)?latest.data.tasks:[],settings:{dark:false,...latest.data?.settings}};pendingSaveSuccess=[];showSaveBanner(false);render();toast(tr('Un altro dispositivo ha salvato prima di te. Ho ricaricato i dati aggiornati: ripeti la modifica.'),'error')}
-function save(){saveSerial++;render();if(guest)return saveGuest();syncLabel('Salvataggio…');updateMigrationNotice();const snapshot=JSON.parse(JSON.stringify(data)),generation=saveGeneration;saveQueue=saveQueue.catch(()=>false).then(async()=>{if(generation!==saveGeneration)return false;try{const response=await fetch('./api/data',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({data:snapshot,revision})});if(response.status===401){window.location.reload();return false}const result=await response.json().catch(()=>({}));if(response.status===409){saveGeneration++;saveConflictCount++;await reloadLatestAfterConflict();return false}if(!response.ok)throw new Error(result.error||`Salvataggio rifiutato dal server (HTTP ${response.status}).`);revision=Number(result.revision)||revision+1;showSaveBanner(false);pendingSaveSuccess.splice(0).forEach(action=>action());return true}catch(error){showSaveBanner(true);toast(error.message||tr('Server non raggiungibile: i dati non sono stati salvati.'),'error');return false}});return saveQueue}
 function updateMigrationNotice(){if(guest){$('#migrationNotice').hidden=true;return}$('#copyGuest').hidden=!hasGuest();const notice=$('#migrationNotice');if(notice)notice.hidden=!!(data.grades.length||data.tasks.length)}
 function setAuthMessage(message){$('#authStatus').textContent=tr(message)||''}
 function setAuthMode(register){$('#loginForm').hidden=register;$('#registerForm').hidden=!register;$('#authTitle').textContent=register?tr('Crea il tuo account'):tr('Accedi');$('#authIntro').textContent=register?tr('Il tuo quaderno sarà privato e separato dagli altri account.'):tr('Sincronizza voti e impegni tra dispositivi e usa Amici gratis.');$('#toggleAuthMode').textContent=register?tr('Hai già un account? Accedi'):tr('Crea un account nuovo');setAuthMessage('')}
-function openAccount(payload){if(guest)return;$('#loginForm').reset();$('#registerForm').reset();accountUsername=payload.username;csrfToken=payload.csrf;revision=Number(payload.revision)||1;data={...emptyData(),...payload.data,grades:Array.isArray(payload.data?.grades)?payload.data.grades:[],tasks:Array.isArray(payload.data?.tasks)?payload.data.tasks:[],settings:{dark:false,...payload.data?.settings}};showSaveBanner(false);$('#accountName').textContent=accountUsername;document.body.classList.remove('account-auth');render();const latestSubject=data.grades.at(-1)?.subject;if(latestSubject)$('#gradeForm').elements.subject.value=latestSubject;updateMigrationNotice();restorePage();window.quadernoFriends?.accountReady();reportPresence()}
-async function sendAuth(form,endpoint){const body={username:form.elements.username.value.trim(),password:form.elements.password.value};if(endpoint==='register')body.inviteCode=form.elements.inviteCode.value.trim();setAuthMessage(tr('Controllo…'));try{const response=await fetch(`./api/${endpoint}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Accesso non riuscito.'));form.reset();openAccount(result)}catch(error){setAuthMessage(error.message||tr('Server non raggiungibile. Riprova.'))}}
-async function checkAccountSession(){$('#sessionLoading').hidden=false;try{const response=await fetch('./api/session',{signal:AbortSignal.timeout(10000),credentials:'same-origin',cache:'no-store'});const result=await response.json();if(!response.ok||result.api!==true)throw new Error('Il server non ha risposto correttamente.');if(result.authenticated)openAccount(result);else{data=emptyData();document.body.classList.add('account-auth');setAuthMode(false)}}catch{document.body.classList.add('account-auth');setAuthMessage(tr('Non riesco a raggiungere il server. Controlla che sia acceso e riprova.'))}finally{$('#sessionLoading').hidden=true}}
-function uid(){return crypto.randomUUID?.()||`${Date.now()}-${Math.random()}`}
+async function sendAuth(form,endpoint){const body={username:form.elements.username.value.trim(),password:form.elements.password.value};if(endpoint==='register')body.inviteCode=form.elements.inviteCode.value.trim();setAuthMessage(tr('Controllo…'));try{const response=await fetch(`./api/${endpoint}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Accesso non riuscito.'));form.reset();await acceptLogin(result,true)}catch(error){setAuthMessage(error.message||tr('Server non raggiungibile. Riprova.'))}}
+function uid(){return Planner.id()}
 function escapeHtml(value=''){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function localDate(date=new Date()){const offset=date.getTimezoneOffset();return new Date(date.getTime()-offset*60000).toISOString().slice(0,10)}
 function parseGrade(value){let normalized=value.trim().replace(',','.').replace('½','.5').replace(/[−–]/g,'-');const match=normalized.match(/^(10|[1-9])(?:\s*(\+|-))?$/)||normalized.match(/^(10|[1-9])\.(25|5|50|75)$/);if(!match)return null;let score=Number(match[1]);if(match[2]==='+')score+=.25;if(match[2]==='-')score-=.25;if(match[2]==='25')score+=.25;if(match[2]==='5'||match[2]==='50')score+=.5;if(match[2]==='75')score+=.75;return score>=1&&score<=10?score:null}
@@ -556,7 +473,7 @@ function dateParts(date){const d=new Date(`${date}T12:00:00`);return{day:d.getDa
 function daysTo(date){return Math.ceil((new Date(`${date}T00:00:00`)-new Date(`${localDate()}T00:00:00`))/86400000)}
 function dueText(date){const days=daysTo(date);if(english)return days<0?`Overdue by ${-days} day${days===-1?'':'s'}`:days===0?'Today':days===1?'Tomorrow':`In ${days} days`;if(days<0)return`Scaduto da ${Math.abs(days)} ${Math.abs(days)===1?'giorno':'giorni'}`;if(days===0)return tr('Oggi');if(days===1)return tr('Domani');return`Tra ${days} giorni`}
 function priority(task){const d=daysTo(task.due),difficulty=Number(task.difficulty)||2,avg=average(gradesFor(task.subject));return(10-Math.max(-5,Math.min(10,d)))*2+difficulty*2+(avg===null?0:(10-avg)*.7)+(task.kind==='Verifica'?2:0)}
-function taskMarkup(task,controls=false){const date=dateParts(task.due),d=daysTo(task.due),avg=average(gradesFor(task.subject));return`<article data-swipe-task="${escapeHtml(task.id)}" class="task-item ${task.status==='Fatto'?'done':''}"><div class="task-date"><strong>${date.day}</strong>${escapeHtml(date.month)}</div><div class="task-info"><strong>${escapeHtml(task.title)}</strong><span>${escapeHtml(tr(task.subject))} · ${escapeHtml(dueText(task.due))}</span><div class="task-meta"><span class="pill ${d<=1?'due-soon':''}">${escapeHtml(tr(task.kind||'Compito'))}</span><span class="pill">${tr(['','Tranquilla','Media','Impegnativa'][task.difficulty]||'Media')}</span>${avg!==null&&avg<6.5?'<span class="pill due-soon">'+tr('Da ripassare')+'</span>':''}</div></div>${controls?`<div class="task-controls"><select aria-label="${tr('Stato impegno')}" data-status="${escapeHtml(task.id)}"><option value="Da fare" ${task.status==='Da fare'?'selected':''}>${tr('Da fare')}</option><option value="Fatto" ${task.status==='Fatto'?'selected':''}>${tr('Fatto')}</option></select><button class="remove-button" data-delete-task="${escapeHtml(task.id)}" aria-label="${tr('Elimina impegno')}">${iconSvg('remove')}</button></div>`:''}</article>`}
+function taskMarkup(task,controls=false){const date=dateParts(task.due),d=daysTo(task.due),avg=average(gradesFor(task.subject));return`<article data-swipe-task="${escapeHtml(task.id)}" class="task-item ${task.status==='Fatto'?'done':''}"><div class="task-date"><strong>${date.day}</strong>${escapeHtml(date.month)}</div><div class="task-info"><strong>${escapeHtml(task.title)}</strong><span>${escapeHtml(tr(task.subject))} · ${escapeHtml(dueText(task.due))}</span><div class="task-meta"><span class="pill ${d<=1?'due-soon':''}">${escapeHtml(tr(task.kind||'Compito'))}</span><span class="pill">${tr(['','Tranquilla','Media','Impegnativa'][task.difficulty]||'Media')}</span>${avg!==null&&avg<6.5?'<span class="pill due-soon">'+tr('Da ripassare')+'</span>':''}</div></div>${controls?`<div class="task-controls"><select aria-label="${tr('Stato impegno')}" data-status="${escapeHtml(task.id)}"><option value="Da fare" ${task.status==='Da fare'?'selected':''}>${tr('Da fare')}</option><option value="Fatto" ${task.status==='Fatto'?'selected':''}>${tr('Fatto')}</option></select><button class="edit-button" type="button" aria-label="${english?'Edit task':'Modifica impegno'}" data-edit-task="${escapeHtml(task.id)}">${iconSvg('edit')}</button><button class="remove-button" data-delete-task="${escapeHtml(task.id)}" aria-label="${tr('Elimina impegno')}">${iconSvg('remove')}</button></div>`:''}</article>`}
 function renderGradeList() {
   const filter = selectedSubjectFilter;
   const recent = data.grades.filter(g=>!filter || g.subject===filter)
@@ -714,13 +631,13 @@ function trendChartMarkup(subject){
 }
 function csvRows(text){const delimiter=(text.split(/\r?\n/,1)[0].match(/;/g)||[]).length>(text.split(/\r?\n/,1)[0].match(/,/g)||[]).length?';':',';const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"'){quoted=!quoted}else if(ch===delimiter&&!quoted){row.push(cell.trim());cell=''}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=ch}row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);return rows}
 function csvDate(value){const raw=value.trim();let date='';if(/^\d{4}-\d{2}-\d{2}$/.test(raw))date=raw;else{const match=raw.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);if(match)date=`${match[3]}-${match[2].padStart(2,'0')}-${match[1].padStart(2,'0')}`}if(!date)return'';const parsed=new Date(`${date}T00:00:00`);return Number.isNaN(parsed.getTime())||localDate(parsed)!==date?'':date}
-function importCsv(text){const rows=csvRows(text);if(rows.length<2)throw new Error(tr('CSV vuoto o senza righe di dati.'));const key=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');const headers=rows[0].map(key),index=(...names)=>headers.findIndex(h=>names.includes(h)),subjectIndex=index('materia','subject'),gradeIndex=index('voto','grade'),dateIndex=index('data','date'),typeIndex=index('tipo','type'),noteIndex=index('nota','note'),titleIndex=index('titolo','title'),dueIndex=index('scadenza','due'),difficultyIndex=index('difficolta','difficulty'),statusIndex=index('stato','status');let addedGrades=0,addedTasks=0,skipped=0;for(const row of rows.slice(1)){const valueAt=i=>i<0?'':row[i]||'',subjectRaw=valueAt(subjectIndex),subject=SUBJECTS.find(s=>[s,translations[s]].some(name=>name.toLowerCase()===subjectRaw.trim().toLowerCase())),gradeRaw=valueAt(gradeIndex);if(subject&&gradeIndex>=0&&gradeRaw){const value=parseGrade(gradeRaw),date=csvDate(valueAt(dateIndex)),kind=valueAt(typeIndex)||'Altro',note=valueAt(noteIndex);if(value!==null&&date){const exists=data.grades.some(g=>g.subject===subject&&g.value===value&&g.date===date&&g.kind===kind&&g.note===note);if(!exists){data.grades.push({id:uid(),subject,value,date,kind,note});addedGrades++}else skipped++}else skipped++}const taskTitle=valueAt(titleIndex),due=csvDate(valueAt(dueIndex));if(subject&&taskTitle&&due){const exists=data.tasks.some(t=>t.subject===subject&&t.title.toLowerCase()===taskTitle.toLowerCase()&&t.due===due);if(!exists){const diff=valueAt(difficultyIndex).toLowerCase();data.tasks.push({id:uid(),subject,title:taskTitle,due,kind:valueAt(typeIndex)||'Compito',difficulty:/3|alta|impegnativa|hard/.test(diff)?3:/1|bassa|tranquilla|easy/.test(diff)?1:2,status:/fatto|completato|done/i.test(valueAt(statusIndex))?'Fatto':'Da fare'});addedTasks++}else skipped++}if(!subject||(!taskTitle&&!gradeRaw))skipped++}if(!addedGrades&&!addedTasks)throw new Error(tr('Nessun voto o impegno riconosciuto. Controlla intestazioni e date.'));return{addedGrades,addedTasks,skipped}}
+function importCsv(text){const rows=csvRows(text);if(rows.length<2)throw new Error(tr('CSV vuoto o senza righe di dati.'));const key=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');const headers=rows[0].map(key),index=(...names)=>headers.findIndex(h=>names.includes(h)),subjectIndex=index('materia','subject'),gradeIndex=index('voto','grade'),dateIndex=index('data','date'),typeIndex=index('tipo','type'),noteIndex=index('nota','note'),titleIndex=index('titolo','title'),dueIndex=index('scadenza','due'),difficultyIndex=index('difficolta','difficulty'),statusIndex=index('stato','status');let addedGrades=0,addedTasks=0,skipped=0;for(const row of rows.slice(1)){const valueAt=i=>i<0?'':row[i]||'',subjectRaw=valueAt(subjectIndex),subject=SUBJECTS.find(s=>[s,translations[s]].some(name=>name.toLowerCase()===subjectRaw.trim().toLowerCase())),gradeRaw=valueAt(gradeIndex);if(subject&&gradeIndex>=0&&gradeRaw){const value=parseGrade(gradeRaw),date=csvDate(valueAt(dateIndex)),kind=valueAt(typeIndex)||'Altro',note=valueAt(noteIndex);if(value!==null&&date&&kind.length<=30&&note.length<=100){const exists=data.grades.some(g=>g.subject===subject&&g.value===value&&g.date===date&&g.kind===kind&&g.note===note);if(!exists){data.grades.push({id:uid(),subject,value,date,kind,note});addedGrades++}else skipped++}else skipped++}const taskTitle=valueAt(titleIndex),due=csvDate(valueAt(dueIndex));if(subject&&taskTitle&&due&&taskTitle.length<=90&&valueAt(typeIndex).length<=30){const exists=data.tasks.some(t=>t.subject===subject&&t.title.toLowerCase()===taskTitle.toLowerCase()&&t.due===due);if(!exists){const diff=valueAt(difficultyIndex).toLowerCase();data.tasks.push({id:uid(),subject,title:taskTitle,due,kind:valueAt(typeIndex)||'Compito',difficulty:/3|alta|impegnativa|hard/.test(diff)?3:/1|bassa|tranquilla|easy/.test(diff)?1:2,status:/fatto|completato|done/i.test(valueAt(statusIndex))?'Fatto':'Da fare'});addedTasks++}else skipped++}if(!subject||(!taskTitle&&!gradeRaw))skipped++}if(!addedGrades&&!addedTasks)throw new Error(tr('Nessun voto o impegno riconosciuto. Controlla intestazioni e date.'));return{addedGrades,addedTasks,skipped}}
 function downloadFile(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function calendarText(value){return String(value).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
 function exportCalendar(){const tasks=data.tasks.filter(t=>t.status!=='Fatto');if(!tasks.length){toast(tr('Non ci sono scadenze aperte da esportare.'));return}const events=tasks.map(task=>{const start=task.due.replace(/-/g,''),endDate=new Date(`${task.due}T00:00:00`);endDate.setDate(endDate.getDate()+1);const end=localDate(endDate).replace(/-/g,'');return['BEGIN:VEVENT',`UID:${task.id}@quaderno.local`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,`DTSTART;VALUE=DATE:${start}`,`DTEND;VALUE=DATE:${end}`,`SUMMARY:${calendarText(`${tr(task.kind||'Compito')}: ${task.title}`)}`,`DESCRIPTION:${calendarText(`${tr(task.subject)} · ${tr(task.difficulty===3?'Impegnativa':task.difficulty===1?'Tranquilla':'Media')}`)}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${calendarText(`${tr(task.kind||'Compito')} ${english?'tomorrow':'domani'}: ${task.title}`)}`,'END:VALARM','END:VEVENT'].join('\r\n')});downloadFile(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quaderno//IT','CALSCALE:GREGORIAN','METHOD:PUBLISH',...events,'END:VCALENDAR'].join('\r\n'),'quaderno-scadenze.ics','text/calendar;charset=utf-8');toast(tr('Calendario esportato'))}
 function render(){
-  const savedTheme=localStorage.getItem('quaderno-theme');
-  const dark=savedTheme?savedTheme==='dark':(data.settings.dark===true||window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const savedTheme=guest && !guestData ? localStorage.getItem('quaderno-theme') : null;
+  const dark=savedTheme?savedTheme==='dark':(data.settings.dark===true||data.settings.dark==null&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.body.classList.toggle('dark',dark);
   $('#themeButton').innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>';
   const subjectMeans=SUBJECTS.map(subject=>average(gradesFor(subject))).filter(value=>value!==null);
@@ -762,21 +679,21 @@ $('#gradeForm').elements.date.value=localDate();$('#taskForm').elements.due.valu
 $('#loginForm').addEventListener('submit',event=>{event.preventDefault();sendAuth(event.currentTarget,'login')});
 $('#registerForm').addEventListener('submit',event=>{event.preventDefault();sendAuth(event.currentTarget,'register')});
 $('#toggleAuthMode').addEventListener('click',()=>setAuthMode(!$('#loginForm').hidden));
-$('#retrySave').addEventListener('click',()=>save());
-$('#logoutButton').addEventListener('click',async()=>{if(!await canLeave())return;try{const response=await fetch('./api/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}});if(!response.ok)throw new Error(tr('Non riesco a chiudere la sessione. Riprova.'));data=emptyData();window.location.replace('./')}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
-$('#passwordForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;if(form.elements.newPassword.value!==form.elements.confirmPassword.value){toast(tr('Le due nuove password non coincidono.'),'error');return}try{const response=await fetch('./api/account/password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({oldPassword:form.elements.oldPassword.value,newPassword:form.elements.newPassword.value})}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Password non aggiornata.'));csrfToken=result.csrf;revision=Number(result.revision)||revision;form.reset();toast(tr('Password aggiornata. Le altre sessioni sono state chiuse.'))}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
-$('#logoutAllButton').addEventListener('click',async()=>{if(!confirm(tr('Uscire da Quaderno su tutti i dispositivi, incluso questo?')))return;try{const response=await fetch('./api/account/logout-all',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}});if(!response.ok)throw new Error(tr('Non riesco a chiudere tutte le sessioni. Riprova.'));window.location.replace('./')}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
-$('#deleteAccountForm').addEventListener('submit',async event=>{event.preventDefault();if(!confirm(tr('Eliminare definitivamente account, voti e impegni? Questa operazione non si può annullare.')))return;const form=event.currentTarget;try{const response=await fetch('./api/account/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({password:form.elements.password.value})}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Account non eliminato.'));window.location.replace('./')}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
+$('#retrySave').addEventListener('click',()=>retryLocal());
+$('#logoutButton').addEventListener('click',async()=>{if(!await canLeave())return;try{const response=await fetch('./api/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}});if(!response.ok)throw new Error(tr('Non riesco a chiudere la sessione. Riprova.'));await signOut()}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
+$('#passwordForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;if(form.elements.newPassword.value!==form.elements.confirmPassword.value){toast(tr('Le due nuove password non coincidono.'),'error');return}try{const response=await fetch('./api/account/password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({oldPassword:form.elements.oldPassword.value,newPassword:form.elements.newPassword.value})}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Password non aggiornata.'));csrfToken=result.csrf;refreshPlanner(true);form.reset();toast(tr('Password aggiornata. Le altre sessioni sono state chiuse.'))}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
+$('#logoutAllButton').addEventListener('click',async()=>{if(!confirm(tr('Uscire da Quaderno su tutti i dispositivi, incluso questo?')))return;try{const response=await fetch('./api/account/logout-all',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}});if(!response.ok)throw new Error(tr('Non riesco a chiudere tutte le sessioni. Riprova.'));await signOut()}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
+$('#deleteAccountForm').addEventListener('submit',async event=>{event.preventDefault();if(!confirm(tr('Eliminare definitivamente account, voti e impegni? Questa operazione non si può annullare.')))return;const form=event.currentTarget;try{const response=await fetch('./api/account/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({password:form.elements.password.value})}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Account non eliminato.'));await signOut(true)}catch(error){toast(error.message||tr('Server non raggiungibile. Riprova.'),'error')}});
 $$('[data-page]').forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.page)));
-$('#themeButton').addEventListener('click',()=>{const dark=!document.body.classList.contains('dark');localStorage.setItem('quaderno-theme',dark?'dark':'light');data.settings.dark=dark;save()});
+$('#themeButton').addEventListener('click',()=>{const dark=!document.body.classList.contains('dark');data.settings.dark=dark;save()});
 async function saveGradeChange(onSuccess) {
-  const conflicts = saveConflictCount;
   if (await save()) onSuccess();
-  else if (conflicts===saveConflictCount) pendingSaveSuccess.push(onSuccess);
+  else if(failedSave)pendingSaveSuccess.push(onSuccess);
 }
 
 function submitGrade(event) {
   event.preventDefault();
+  if(busySaving||failedSave||preparing)return;
   const form = event.currentTarget;
   const fields = form.elements;
   const value = parseGrade(fields.grade.value);
@@ -799,9 +716,10 @@ function submitGrade(event) {
   } else {
     data.grades.push({id:uid(), ...grade});
   }
-  if (inline) closeGradeEditor();
   saveGradeChange(()=>{
+    if(inline) closeGradeEditor();
     if (!inline && editingGradeId===id) finishGradeEdit(grade.subject);
+    adopt();render();
     toast(id===null ? tr('Voto aggiunto') : tr('Voto aggiornato'));
   });
 }
@@ -814,8 +732,8 @@ function deleteGradeById(id) {
   if (inlineEdit?.grade===removed) closeGradeEditor();
   if (editingGradeId===removed.id) finishGradeEdit();
   const undo = ()=>{
-    if (data.grades!==grades || grades.some(g=>g.id===removed.id)) return;
-    grades.splice(index,0,removed);
+    if (data.grades.some(g=>g.id===removed.id)) return;
+    data.grades.splice(index,0,removed);
     saveGradeChange(()=>toast(tr('Voto ripristinato')));
   };
   saveGradeChange(()=>toast(tr('Voto eliminato'), 'success', undo));
@@ -824,7 +742,6 @@ function deleteGradeById(id) {
 $('#gradeForm').addEventListener('submit',submitGrade);
 $('#cancelGradeEdit').addEventListener('click',()=>finishGradeEdit());
 $('#gradeInput').addEventListener('change',event=>updateGradePreview(event.currentTarget.value));
-$('#taskForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;data.tasks.push({id:uid(),title:form.elements.title.value.trim(),subject:form.elements.subject.value,due:form.elements.due.value,kind:form.elements.kind.value,difficulty:Number(form.elements.difficulty.value),status:'Da fare'});const done=()=>{form.reset();form.elements.due.value=localDate();toast(tr('Impegno aggiunto'))},conflicts=saveConflictCount;if(await save())done();else if(conflicts===saveConflictCount)pendingSaveSuccess.push(done)});
 $('#calculatorForm').addEventListener('submit', event => {
   event.preventDefault();
   const {subject, target: targetField, count: countField} = event.currentTarget.elements;
@@ -893,15 +810,11 @@ document.addEventListener('click',async event=>{
   }
   const delTask = target.closest('[data-delete-task]');
   if (delTask && confirm(tr('Eliminare questo impegno?'))) {
-    data.tasks = data.tasks.filter(t=>t.id!==delTask.dataset.deleteTask);
-    const done = ()=>toast(tr('Impegno eliminato')), conflicts = saveConflictCount;
-    if (await save()) done();
-    else if (conflicts===saveConflictCount) pendingSaveSuccess.push(done);
+    scheduleTaskDelete(delTask.dataset.deleteTask);
   }
 });
 document.addEventListener('change',event=>{if(event.target.matches('[data-status]')){const task=data.tasks.find(t=>t.id===event.target.dataset.status);if(task){task.status=event.target.value;save()}}});
 $('#exportButton').addEventListener('click',()=>{const file=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=`quaderno-backup-${localDate()}.json`;a.click();URL.revokeObjectURL(url);toast(tr('Backup esportato'))});
-$('#importFile').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!validPlanner(parsed))throw new Error();if(!confirm(tr('Importare questo backup? I dati attuali verranno sostituiti.')))return;data={grades:parsed.grades,tasks:parsed.tasks,settings:{dark:!!parsed.settings?.dark}};const done=()=>toast(tr('Backup importato')),conflicts=saveConflictCount;if(await save())done();else if(conflicts===saveConflictCount)pendingSaveSuccess.push(done)}catch{toast(tr('File non valido: scegli un backup Quaderno JSON.'),'error')}finally{event.target.value=''}});
 $('#csvFile').addEventListener('change',async event=>{
   const file=event.target.files[0];
   if(!file)return;
@@ -910,39 +823,24 @@ $('#csvFile').addEventListener('change',async event=>{
     const text=await file.text(),preview=csvRows(text),resultPreview=preview[0]?.join(', ')||tr('CSV vuoto');
     status.textContent=(english?'Columns: ':'Colonne lette: ')+resultPreview;
     if(!confirm(tr('Aggiungere al tuo archivio i voti e gli impegni riconosciuti nel CSV? I dati presenti non saranno sostituiti.')))return;
-    const result=importCsv(text),done=()=>{status.textContent=english?`Added ${result.addedGrades} grades and ${result.addedTasks} tasks. Skipped ${result.skipped} rows.`:'Importati '+result.addedGrades+' voti e '+result.addedTasks+' impegni'+(result.skipped?' · '+result.skipped+' righe ignorate o già presenti':'')+'.';toast(tr('CSV aggiunto'))},conflicts=saveConflictCount;
+    const result=importCsv(text),done=()=>{status.textContent=english?`Added ${result.addedGrades} grades and ${result.addedTasks} tasks. Skipped ${result.skipped} rows.`:'Importati '+result.addedGrades+' voti e '+result.addedTasks+' impegni'+(result.skipped?' · '+result.skipped+' righe ignorate o già presenti':'')+'.';toast(tr('CSV aggiunto'))};
     if(await save())done();
-    else if(conflicts===saveConflictCount)pendingSaveSuccess.push(done);
+    else if(failedSave)pendingSaveSuccess.push(done);
   }catch(error){status.textContent=error.message||tr('Impossibile leggere questo CSV.');toast(tr('CSV non importato'),'error')}
   finally{event.target.value=''}
 });
 $('#csvExampleButton').addEventListener('click',()=>downloadFile(english?'subject,grade,date,type,note,title,due,difficulty,status\nMaths,7+,2026-11-20,Written,Equations,,,,\nPhysics,,,,,Chapter 3 test,2026-12-04,Hard,Open\n':'materia,voto,data,tipo,nota,titolo,scadenza,difficolta,stato\nMatematica,7+,2026-11-20,Scritto,Equazioni,,,,\nFisica,,,,,Verifica capitolo 3,2026-12-04,Impegnativa,Da fare\n','quaderno-esempio.csv','text/csv;charset=utf-8'));
 $('#calendarExportButton').addEventListener('click',exportCalendar);
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-render();
-updateMigrationNotice();
-if(guest)openGuest();else checkAccountSession();
-window.addEventListener('pageshow',event=>{if(event.persisted){if(guest){location.reload();return}data=emptyData();document.body.classList.add('account-auth');render();checkAccountSession()}});
-
-let swipeStart=null,pendingSwipe=null;
-function scheduleTaskDelete(id,card) {
-  if (pendingSwipe) pendingSwipe.undo();
-  card.classList.add('swipe-pending');
-  const item = {id,card};
-  item.undo = ()=>{
-    clearTimeout(item.timer);
-    card.classList.remove('swipe-pending');
-    if (pendingSwipe===item) pendingSwipe=null;
-  };
-  item.timer = setTimeout(()=>{
-    if (pendingSwipe!==item) return;
-    data.tasks = data.tasks.filter(entry=>entry.id!==id);
-    pendingSwipe=null;
-    save();
-    toast(tr('Impegno eliminato'));
-  },7000);
-  pendingSwipe=item;
-  toast(tr('Eliminazione tra 6 secondi'),'success',item.undo);
+let swipeStart=null;
+function scheduleTaskDelete(id){
+  const index=data.tasks.findIndex(t=>t.id===id);
+  if(index<0)return;
+  const [removed]=data.tasks.splice(index,1);
+  saveGradeChange(()=>toast(tr('Impegno eliminato'),'success',()=>{
+    if(data.tasks.some(t=>t.id===id))return;
+    data.tasks.splice(index,0,removed);
+    saveGradeChange(()=>toast(english?'Task restored':'Impegno ripristinato'));
+  }));
 }
 document.addEventListener('pointerdown',event=>{
   if (event.target.closest('button,input,select,a')) return;
@@ -1052,7 +950,7 @@ function dailyGuestToken(){
 }
 let presenceBusy=false;
 async function reportPresence(){
-  if(presenceBusy||background||document.hidden||document.body.classList.contains('account-auth')||(!guest&&!csrfToken))return;
+  if(presenceBusy||document.hidden||document.body.classList.contains('account-auth')||(!guest&&!csrfToken))return;
   presenceBusy=true;
   try{
     const headers={'Content-Type':'application/json'};
@@ -1067,7 +965,6 @@ async function reportPresence(){
 }
 setInterval(reportPresence,45000);
 document.addEventListener('visibilitychange',reportPresence);
-if(guest)reportPresence();
 
 if(window.quadernoDesktop){
   let trayReady=false;
@@ -1102,7 +999,7 @@ if(window.quadernoDesktop){
     });
   }
   function notifyDueTasks(){
-    if(document.body.classList.contains('account-auth'))return;
+    if(document.body.classList.contains('account-auth')||!profile)return;
     if(!guest&&accountUsername&&!trayReady){
       window.quadernoDesktop.accountReady(english);
       trayReady=true;
@@ -1110,8 +1007,8 @@ if(window.quadernoDesktop){
     planEvenings();
     const today=localDate();
     const due=data.tasks.filter(t=>t.status!=='Fatto'&&t.due===today);
-    const key='due:'+ (guest?'guest':'user:'+accountUsername);
-    const signature=JSON.stringify([today,...due.map(t=>t.id).sort()]);
+    const key='due:'+(guest?'guest':profile?.state.ref);
+    const signature=JSON.stringify([today,due.length]);
     if(due.length && localStorage.getItem(key)!==signature){
       window.quadernoDesktop.due(due.length,english);
       localStorage.setItem(key,signature);

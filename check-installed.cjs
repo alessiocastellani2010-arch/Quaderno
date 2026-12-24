@@ -1,0 +1,35 @@
+// Run on a test profile only. No account login, no production writes.
+const { _electron } = require('playwright-core');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const assert=require('node:assert/strict');
+const userData=fs.mkdtempSync(path.join(os.tmpdir(),'quaderno-installed-test-'));
+let app;
+async function start(){
+  app=await _electron.launch({executablePath:path.join(process.env.ProgramFiles,'Quaderno','Quaderno.exe'),
+    args:['--user-data-dir='+userData],timeout:18000});
+  const p=await app.firstWindow();
+  p.setDefaultTimeout(12000);
+  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.1.0');
+  assert.equal(await app.evaluate(({app})=>app.getPath('userData')),userData);
+  await app.evaluate(({session,BrowserWindow})=>{
+    BrowserWindow.getAllWindows()[0].hide();
+    session.defaultSession.enableNetworkEmulation({offline:true});
+  });
+  await p.waitForLoadState();
+  const url=new URL(p.url());
+  await p.goto(url.origin+'/?mode=guest');
+  await p.waitForSelector('#syncState');
+  return p;
+}
+(async()=>{
+  let p=await start();
+  assert.equal(await p.evaluate(()=>!!window.quadernoDesktop),true);
+  await p.click('.tab[data-page=grades]');
+  await p.selectOption('#gradeInput','8');
+  await p.click('#gradeSubmitButton');
+  await p.waitForFunction(()=>!busySaving&&profile.state.data.grades.length===1);
+  await app.close();
+  p=await start();
+  assert.equal(await p.evaluate(()=>data.grades[0].value),8);
+  console.log('Installed Windows 1.1.0, isolated profile, offline reopen OK');
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await app?.close()});

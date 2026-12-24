@@ -8,22 +8,25 @@ async function start(offline=true){
  app=await _electron.launch({args:['--user-data-dir='+dir,'.'],env:{...process.env,QUADERNO_TEST:'1'}});
  app.process().stdout.on('data',d=>console.log(String(d)));
  p=await app.firstWindow();
- p.setDefaultTimeout(5000);
- p.on('response',r=>console.log(r.status(),r.url()));
+ p.setDefaultTimeout(12000);
+ p.on('pageerror',e=>{console.error(e);process.exitCode=1});
+
  await p.waitForLoadState();
 }
 (async()=>{
  await start();
  await p.context().setOffline(true);
  await p.goto(origin+'/?mode=guest');
+ await p.waitForFunction(()=>!!profile);
  await p.evaluate(()=>{for(const kind of ['Compito','Verifica']){
  const f=document.querySelector('#taskForm');
  f.elements.title.value='Test';f.elements.kind.value=kind;f.elements.due.value=localDate();f.requestSubmit()}});
- await p.waitForTimeout(1200);
+ await p.waitForFunction(()=>!busySaving && profile.state.data.tasks.length===2);
  await app.close();
  await start();
  await p.context().setOffline(true);
  await p.goto(origin+'/?mode=guest');
+ await p.waitForFunction(()=>!!profile);
  assert.equal(await p.evaluate(()=>data.tasks.length),2);
  console.log('Offline OK');
  await app.close();
@@ -50,4 +53,36 @@ async function start(offline=true){
  assert(result);
  await p.waitForFunction(()=>accountUsername && !data.settings.dark && data.tasks[0].title==='Edge test');
  console.log('Sync OK');
+ const phrase=require('crypto').randomUUID();
+ await p.click('#offlineShortcut');
+ await p.fill('#localPhrase',phrase);
+ await p.fill('#localConfirm',phrase);
+ await p.click('#prepareForm .primary-button');
+ await p.waitForFunction(()=>profile.slot && !syncing);
+ await app.close();
+ await start(true);
+ await p.fill('#unlockPhrase',phrase);
+ await p.click('#unlockForm button');
+ await p.waitForSelector('#syncState');
+ assert.equal(await p.evaluate(()=>data.tasks.length),2);
+ await p.click('.tab[data-page=grades]');
+ await p.selectOption('#gradeInput','8');
+ await p.click('#gradeSubmitButton');
+ await p.waitForFunction(()=>!busySaving&&profile.state.data.grades.length===1);
+ await app.close();
+ await start(true);
+ await p.fill('#unlockPhrase',phrase);
+ await p.click('#unlockForm button');
+ await p.waitForFunction(()=>!!profile && data.grades.length===1);
+ console.log('Encrypted Windows account cold start OK');
+ await app.close();
+ await start(false);
+ await p.fill('#unlockPhrase',phrase);
+ await p.click('#unlockForm button');
+ await p.waitForFunction(()=>profile && !syncing && !Planner.pending(profile.state));
+ const synced=await web.evaluate(()=>fetch('/api/data').then(r=>r.json()));
+ assert.equal(synced.data.grades.length,1);
+ assert.equal(synced.data.grades[0].value,8);
+ assert.equal(synced.data.tasks[0].title,'Edge test');
+ console.log('Windows offline -> server -> Edge OK');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await b?.close();await app?.close()});

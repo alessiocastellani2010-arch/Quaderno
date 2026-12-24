@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="style.css?v=21">
   <link rel="stylesheet" href="friends.css?v=12">
+  <link rel="stylesheet" href="offline.css?v=1">
   <title>Quaderno — scuola</title>
 </head>
 <body class="account-auth">
@@ -47,7 +48,7 @@
     </header>
 
     <main>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px"><span id="syncState" role="status"></span><button hidden class="text-button signIn" type="button">Accedi o registrati</button></div>
+      <div class="sync-strip"><span id="syncState" role="status"></span><button type="button" id="offlineShortcut" class="text-button" hidden>Offline</button><button hidden class="text-button signIn" type="button">Accedi o registrati</button></div>
       <section id="home" class="page active">
         <div class="welcome"><p class="eyebrow" id="todayLabel"></p><h1>La scuola,<br><span>in ordine.</span></h1><p class="intro">Un posto semplice per tenere il filo.</p></div>
         <div class="summary-grid">
@@ -170,7 +171,7 @@
         </div>
       </section>
       <section id="settings" class="page"><div hidden id="guestSettings" class="form-card"><h1>Dati</h1><p>Dati ospite salvati solo in questo browser. Esporta un backup prima di cancellarli.</p></div><div id="accountOnly"><a id="privateStats" hidden class="secondary-button" href="/api/admin/">Statistiche private</a>
-        <div class="page-heading"><p class="eyebrow">Il tuo account</p><h1>Dati</h1><p class="intro">Accesso come <strong id="accountName"></strong>. I dati sono nel database del server.</p></div>
+        <div class="page-heading"><p class="eyebrow">Il tuo account</p><h1>Dati</h1><p class="intro">Accesso come <strong id="accountName"></strong>.</p></div>
         <article class="form-card privacy-card"><span class="privacy-icon">⌂</span><h2>Quaderno personale</h2><p>Ogni account ha voti, compiti e impostazioni separati. Esporta un backup ogni tanto. Per portare qui i voti già inseriti nella vecchia app, esporta il suo JSON e importalo qui.</p></article>
         <div class="form-card data-actions"><h2>Account</h2><button id="logoutButton" class="secondary-button" type="button">Esci dall’account <span>↗</span></button></div>
         <form id="passwordForm" class="form-card data-actions"><h2>Cambia password</h2><label>Password attuale<input name="oldPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><label>Nuova password (almeno 12 caratteri)<input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Ripeti la nuova password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button class="secondary-button" type="submit">Aggiorna password</button><p class="hint">Le altre sessioni verranno chiuse; questa resterà attiva.</p></form>
@@ -190,7 +191,9 @@
   </div>
   <div id="saveBanner" class="save-banner" role="alert" hidden><span><strong>Non salvato</strong> – Riprova</span><button id="retrySave" type="button">Riprova</button></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="friends.js?v=20"></script>
-  <script src="app.js?v=22"></script>
+  <script src="offline.js?v=1"></script>
+  <script src="friends.js?v=21"></script>
+  <script src="app.js?v=23"></script>
+  <script src="offline-ui.js?v=1"></script>
 </body>
 </html>
