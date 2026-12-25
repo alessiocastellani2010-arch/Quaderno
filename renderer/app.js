@@ -659,15 +659,44 @@ function render(){
 }
 const renderBase=render;
 render=function(){renderBase();renderGradeList();window.schoolSimulator?.refresh()};
+function menuIsOpen(menu){
+  return menu.showPopover ? menu.matches(':popover-open') : menu.classList.contains('menu-open');
+}
+let menuCloseTimer=null;
+let menuScrollOrigin=null;
+function openMenu(menu){
+  menuScrollOrigin=null;
+  if(menu.showPopover)menu.showPopover();
+  else menu.classList.add('menu-open');
+  $('#menuToggle').setAttribute('aria-expanded','true');
+}
+function slideMenuAway(menu){
+  if(!menuIsOpen(menu) || menuCloseTimer!==null)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    closeMenu(menu);
+    return;
+  }
+  // Scrolling can interrupt animation events. Always finish the dismissal.
+  menu.classList.add('menu-leaving');
+  menuCloseTimer=setTimeout(()=>closeMenu(menu),200);
+}
+function closeMenu(menu){
+  clearTimeout(menuCloseTimer);
+  menuCloseTimer=null;
+  menuScrollOrigin=null;
+  if(menu.hidePopover && menuIsOpen(menu))menu.hidePopover();
+  menu.classList.remove('menu-open','menu-leaving');
+  $('#menuToggle')?.setAttribute('aria-expanded','false');
+}
 function syncPageMenu(){
   const menu=$('#pageMenu');
   for(const tab of menu.querySelectorAll('.tab')){
     if(tab.classList.contains('active')){
       tab.setAttribute('aria-current','page');
-      $('#currentPage').textContent=tab.textContent.trim();
+      $('#menuToggle').setAttribute('aria-label','Menu · '+tab.textContent.trim());
     }else tab.removeAttribute('aria-current');
   }
-  if(menu.matches(':popover-open')) menu.hidePopover();
+  if(menuIsOpen(menu)) closeMenu(menu);
 }
 syncPageMenu();
 
@@ -675,45 +704,89 @@ syncPageMenu();
 function enableMenuGesture(){
   const menu=$('#pageMenu');
   const available=()=>menu.isConnected && !document.body.classList.contains('account-auth')
-    && !menu.matches(':popover-open') && !document.querySelector('dialog[open]');
-  const nearBottom=y=>y>=window.innerHeight-64;
+    && !menuIsOpen(menu) && !document.querySelector('dialog[open]');
+  // Keep the open state stable from touchstart to touchend, including
+  // outside swipes that would otherwise trigger native light dismissal.
+  const toggle=$('#menuToggle');
+  if(!menu.showPopover)menu.removeAttribute('popover');
+  toggle.addEventListener('click',()=>menuIsOpen(menu)?closeMenu(menu):openMenu(menu));
+  document.addEventListener('click',e=>{
+    if(!toggle.contains(e.target) && !menu.contains(e.target) && menuIsOpen(menu))closeMenu(menu);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && menuIsOpen(menu)){
+      closeMenu(menu);
+      toggle.focus({preventScroll:true});
+    }
+  });
+  function nearBottom(y,touch=false){
+    const viewport=window.visualViewport;
+    const height=viewport?.height || window.innerHeight;
+    const bottom=height+(viewport?.offsetTop || 0);
+    return y>=bottom-(touch ? Math.min(210,height*.26) : 64);
+  }
   let start=null;
-  function begin(point){
-    start=point && available() && nearBottom(point.clientY)
-      ? {x:point.clientX,y:point.clientY} : null;
+  function begin(point,touch=false){
+    const closing=touch && menuIsOpen(menu);
+    start=point && (closing || (available() && nearBottom(point.clientY,touch)))
+      ? {x:point.clientX,y:point.clientY,closing} : null;
+    // Only a new contact can dismiss the menu. Ignore momentum from opening it.
+    menuScrollOrigin=closing && point ? window.scrollY : null;
+  }
+  function movedVertically(point){
+    const dy=Math.abs(start.y-point.clientY);
+    return dy>=16 && dy>Math.abs(start.x-point.clientX);
   }
   function finish(point){
     const from=start;
+    if(from?.closing && point && movedVertically(point))slideMenuAway(menu);
     start=null;
-    if(!from || !point || !available())return;
+    if(!from || from.closing || !point || !available())return;
     const rise=from.y-point.clientY;
-    if(rise<46 || rise<=1.4*Math.abs(point.clientX-from.x))return;
+    if(rise<32 || rise<=1.15*Math.abs(point.clientX-from.x))return;
     if(point.pointerType==='mouse'){
       // Let the release click finish before opening the popover.
-      requestAnimationFrame(()=>{if(available())menu.showPopover()});
-    }else menu.showPopover();
+      requestAnimationFrame(()=>{if(available())openMenu(menu)});
+    }else openMenu(menu);
   }
-  // Native scrolling cancels pointer events on touchscreens.
-  document.addEventListener('touchstart',e=>begin(e.touches.length===1 ? e.touches[0] : null),{passive:true});
-  document.addEventListener('touchend',e=>finish(e.changedTouches[0]),{passive:true});
-  document.addEventListener('touchcancel',()=>{start=null});
-  document.addEventListener('pointerdown',e=>{
+  const capture={capture:true,passive:true};
+  window.addEventListener('touchstart',e=>begin(e.touches.length===1 ? e.touches[0] : null,true),capture);
+  window.addEventListener('touchmove',e=>{
+    if(!start?.closing || e.touches.length!==1)return;
+    const finger=e.touches[0];
+    if(movedVertically(finger)){
+      start=null;
+      slideMenuAway(menu);
+    }
+  },capture);
+  window.addEventListener('touchend',e=>finish(e.changedTouches[0]),capture);
+  window.addEventListener('touchcancel',()=>{start=null},capture);
+  // iOS may take over panning before another touchmove or touchend.
+  // Keep watching the page offset even after touchcancel.
+  window.addEventListener('scroll',()=>{
+    if(menuScrollOrigin!==null && Math.abs(window.scrollY-menuScrollOrigin)>=8){
+      start=null;
+      slideMenuAway(menu);
+    }
+  },{passive:true});
+  window.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse')begin(e.button===0 ? e : null);
-  });
-  document.addEventListener('pointerup',e=>{
+    else if(e.isPrimary && menuIsOpen(menu))menuScrollOrigin=window.scrollY;
+  },capture);
+  window.addEventListener('pointerup',e=>{
     if(e.pointerType==='mouse')finish(e);
-  });
-  window.addEventListener('blur',()=>{start=null});
+  },capture);
+  window.addEventListener('blur',()=>{start=null;menuScrollOrigin=null});
   document.addEventListener('wheel',e=>{
     if(!e.ctrlKey && e.deltaY<0 && nearBottom(e.clientY) && available()){
       e.preventDefault();
-      menu.showPopover();
+      openMenu(menu);
     }
   },{passive:false});
   document.addEventListener('keydown',e=>{
     if(e.altKey && e.key==='ArrowUp' && available()){
       e.preventDefault();
-      menu.showPopover();
+      openMenu(menu);
       menu.querySelector('.active').focus();
     }
   });

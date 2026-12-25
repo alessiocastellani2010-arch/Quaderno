@@ -9,7 +9,7 @@ async function start(){
     args:['--user-data-dir='+userData],timeout:18000});
   const p=await app.firstWindow();
   p.setDefaultTimeout(12000);
-  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.2');
+  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.3');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),userData);
   await app.evaluate(({session,BrowserWindow})=>{
     BrowserWindow.getAllWindows()[0].hide();
@@ -36,6 +36,9 @@ async function start(){
   await p.keyboard.press('Alt+ArrowUp');
   await p.click('.tab[data-page=simulator]');
   await p.fill('#simTarget','8.1');
+  await p.locator('#simMarks input').first().press('Home');
+  assert.equal(await p.inputValue('#simMarks select'),'1');
+  assert.equal(await p.textContent('#simPredicted'),await p.evaluate(()=>averageLabel(4.5)));
   await p.click('[data-sim=use]');
   assert.equal(await p.inputValue('#simMarks select'),'8.25');
   await p.click('#simSave');
@@ -44,5 +47,5 @@ async function start(){
   p=await start();
   assert.equal(await p.evaluate(()=>data.grades[0].value),8);
   assert.equal(await p.evaluate(()=>data.scenarios[0].values[0]),8.25);
-  console.log('Installed Windows 1.2.2, isolated profile, offline reopen OK');
+  console.log('Installed Windows 1.2.3, isolated profile, offline reopen OK');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await app?.close()});

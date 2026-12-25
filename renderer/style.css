@@ -425,35 +425,36 @@ body.dark .grade-inline-editor :is(input:not([type=checkbox]),select) { backgrou
 #syncState{color:var(--muted)}
 
 /* Compact navigation */
-#menuToggle, #pageMenu {
+#pageMenu {
   position:fixed; inset:auto 0 calc(16px + env(safe-area-inset-bottom));
   margin:auto; transform:none; z-index:5;
   box-shadow:0 10px 32px #16195435;
 }
-#menuToggle:not(:focus-visible) {
-  width:1px; height:1px; min-height:0; padding:0; border:0;
-  overflow:hidden; clip-path:inset(50%); pointer-events:none;
-}
-#menuToggle:focus-visible {
-  display:flex; align-items:center; gap:10px; width:fit-content;
-  padding:8px 9px 8px 19px; border:0; border-radius:32px;
-  background:#514ed5; color:white; font:650 15px var(--font);
-}
-#menuToggle svg {width:19px; stroke:currentColor; stroke-width:2; stroke-linecap:round}
-#currentPage {padding:9px 16px; border-radius:24px; background:#ffffff26}
+#menuToggle {flex:none; margin-left:8px}
+@media(max-width:350px){.topbar .brand span {display:none}}
+#pageMenu:not([popover]) {display:none}
+#pageMenu.menu-open {display:grid; opacity:1; transform:none}
 #pageMenu {
   bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(360px,calc(100vw - 28px)); max-height:calc(100dvh - 106px - env(safe-area-inset-bottom));
   grid-template-columns:repeat(3,1fr); gap:5px; padding:10px;
   background:color-mix(in srgb,var(--bg) 94%,transparent);
   border:1px solid var(--line); border-radius:26px;
-  opacity:0; transform:translateY(44px) scale(.96); transform-origin:bottom;
-  transition:opacity .18s, transform .26s cubic-bezier(.2,.8,.2,1), display .26s allow-discrete, overlay .26s allow-discrete;
+  transform-origin:bottom;
+  animation:menuSlideIn .38s cubic-bezier(.16,.85,.25,1);
 }
-#pageMenu:not(:popover-open){display:none}
-#pageMenu:popover-open {display:grid; opacity:1; transform:none}
-@starting-style {
-  #pageMenu:popover-open {opacity:0; transform:translateY(44px) scale(.96)}
+#pageMenu[popover]:not(:popover-open){display:none}
+#pageMenu:popover-open {display:grid}
+@keyframes menuSlideIn {
+  from {opacity:0; transform:translateY(calc(100% + 24px)) scale(.97)}
+  to {opacity:1; transform:none}
+}
+#pageMenu.menu-leaving {
+  animation:menuSlideOut .2s ease-in forwards;
+  pointer-events:none;
+}
+@keyframes menuSlideOut {
+  to {opacity:0; transform:translateY(calc(100% + 24px)) scale(.97)}
 }
 #pageMenu .tab {font-size:14px; padding:13px 2px; gap:7px; color:var(--ink); border-radius:17px}
 #pageMenu .tab:hover {background:var(--accent-soft)}

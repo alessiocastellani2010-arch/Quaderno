@@ -10,10 +10,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=26">
   <link rel="stylesheet" href="friends.css?v=12">
   <link rel="stylesheet" href="offline.css?v=1">
-  <link rel="stylesheet" href="simulator.css?v=1">
+  <link rel="stylesheet" href="simulator.css?v=2">
   <title>Quaderno — scuola</title>
 </head>
 <body class="account-auth">
@@ -46,6 +46,9 @@
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Quaderno, pagina iniziale"><img class="brand-logo" src="icon.svg" alt=""><span>quaderno</span></a>
       <button type="button" class="text-button lang" style="margin-left:auto">EN</button><button id="themeButton" class="icon-button" aria-label="Cambia tema" title="Cambia tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button>
+      <button type="button" id="menuToggle" class="icon-button" aria-expanded="false" aria-controls="pageMenu" aria-label="Menu">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
     </header>
 
     <main>
@@ -187,11 +190,7 @@
       </section>
     </main>
 
-    <button type="button" id="menuToggle" popovertarget="pageMenu">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-      Menu <span id="currentPage">Oggi</span>
-    </button>
-    <nav id="pageMenu" popover class="tabbar" aria-label="Navigazione principale">
+    <nav id="pageMenu" popover="manual" class="tabbar" aria-label="Navigazione principale">
       <button class="tab active" data-page="home"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg></span>Oggi</button><button class="tab" data-page="grades"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v3m14-3v3M4 8h16v12H4zM8 12h3m-3 4h8"/></svg></span>Voti</button><button type="button" class="tab" data-page="simulator"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 15l4-5 4 3 6-8m-5 0h5v5"/></svg></span>Simula</button>
       <button class="tab" data-page="tasks"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>Impegni</button>
       <button type="button" class="tab" data-page="friends"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2c3 1 4 3 4 6"/></svg></span>Amici</button>
@@ -203,8 +202,8 @@
   <script src="offline.js?v=2"></script>
   <script src="friends.js?v=21"></script>
   <script src="grade-math.js?v=1"></script>
-  <script src="app.js?v=26"></script>
-  <script src="simulator.js?v=1"></script>
+  <script src="app.js?v=29"></script>
+  <script src="simulator.js?v=2"></script>
   <script src="offline-ui.js?v=3"></script>
 </body>
 </html>

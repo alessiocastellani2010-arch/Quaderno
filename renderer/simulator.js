@@ -12,47 +12,66 @@ window.schoolSimulator=(()=>{
   const mark=v=>v==null?'—':fmt(v);
   const action=(key,label,klass='text-button',id='')=>`<button type="button" class="${klass}" data-sim="${key}" data-key="${esc(id)}">${label}</button>`;
   root.innerHTML=`
-    <div class="page-heading"><p class="eyebrow">${t('Il tuo percorso','Your progress')}</p>
-      <h1 id="simHeading">${t('Simulatore','Grade simulator')}</h1>
-      <p class="intro">${t('Prova i prossimi voti. Solo tu vedi le ipotesi e le medie reali restano invariate.','Try future grades. Only you can see your scenarios, and real averages stay unchanged.')}</p>
+    <div class="sim-head sim-title">
+      <h1 id="simHeading">${t('Simula','Simulate')}</h1>
+      ${action('new',t('＋ Nuovo','＋ New'))}
     </div>
     <div class="sim-layout">
       <form class="sim-pane" id="simForm" autocomplete="off">
-        <div class="sim-head"><h2 id="simEditorTitle"></h2>${action('new',t('Nuovo','New'))}</div>
+        <h2 id="simEditorTitle" hidden></h2>
         <div class="sim-grid">
           <label>${t('Materia','Subject')}<select id="simSubject">${SUBJECTS.map(s=>`<option value="${s}">${tr(s)}</option>`).join('')}</select></label>
-          <label>${t('Media obiettivo','Target average')}<input id="simTarget" type="text" inputmode="decimal" maxlength="5" required></label>
+          <label>${t('Obiettivo','Target average')}<input id="simTarget" type="text" inputmode="decimal" maxlength="5" required></label>
         </div>
+        <div id="simForecast" aria-live="polite" aria-atomic="true">
+          <div id="simResults">
+            <div class="sim-dial">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="52"/>
+                <circle id="simArc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="100"/>
+                <g id="simPin"><path d="M60 1v14"/></g>
+              </svg>
+              <strong id="simPredicted"></strong><small>${t('Stima','Estimate')}</small>
+            </div>
+            <div class="sim-stats">
+              <small id="simRealLabel"></small>
+              <div><b id="simReal"></b> <span id="simDelta"></span></div>
+              <small>${t('Media generale','Overall average')}</small>
+              <div id="simOverall"></div>
+            </div>
+          </div>
+          <span id="simError"></span>
+        </div>
+        <div id="simGoal"></div>
+        <div class="sim-head sim-counter"><label for="simCount">${t('Prossime prove','Next tests')}</label>
+          <select id="simCount">${Array.from({length:11},(_,n)=>`<option>${n}</option>`).join('')}</select></div>
+        <div id="simMarks" class="sim-marks"></div>
         <details id="simOptions"><summary id="simPeriod"></summary>
           <div class="sim-grid"><label>${t('Dal','From')}<input type="date" id="simFrom" max="9999-12-31"></label>
           <label>${t('Al','To')}<input type="date" id="simTo" max="9999-12-31"></label>
           <label>${t('Sufficienza','Pass mark')}<input id="simThreshold" type="text" inputmode="decimal" maxlength="5" required></label>
           ${action('all',t('Tutte le date','All dates'))}</div>
         </details>
-        <div id="simForecast" aria-live="polite"></div>
-        <div class="sim-head sim-counter"><label for="simCount">${t('Prove rimanenti','Remaining tests')}</label>
-          <select id="simCount">${Array.from({length:11},(_,n)=>`<option>${n}</option>`).join('')}</select></div>
-        <div id="simGoal"></div>
-        <div id="simMarks" class="sim-marks"></div>
-        <p id="simAssumption" class="sim-note"></p>
-        <label id="simLinkLabel">${t('Collega la prima ipotesi a una prova','Link the first estimate to a test')}<select id="simLink"></select></label>
+        <label id="simLinkLabel">${t('Collega la prima prova','Link first test')}<select id="simLink"></select></label>
         <div id="simReview"></div>
         <label>${t('Nome dello scenario','Scenario name')}<input type="text" id="simName" maxlength="48"></label>
         <button id="simSave" type="submit" class="primary-button"></button>
         <p id="simMessage" role="status" class="sim-note"></p>
       </form>
       <div class="sim-right">
-        <section class="sim-pane" aria-labelledby="simRankHeading">
-          <div class="sim-head"><h2 id="simRankHeading">${t('Da dove inizio?','Where to start?')}</h2></div>
+        <details class="sim-pane sim-priorities">
+          <summary>${t('Priorità di studio','Study priorities')} <span id="simRankCount"></span></summary>
           <div id="simPriorities"></div>
-        </section>
+        </details>
         <section class="sim-pane" aria-labelledby="simCompareHeading">
           <div class="sim-head"><h2 id="simCompareHeading">${t('Confronta scenari','Compare scenarios')}</h2><span id="simTotal"></span></div>
           <div id="simSaved"></div>
         </section>
       </div>
     </div>
-    <p class="sim-foot">${t('Stima di fine periodo. Ogni voto conteggiato ha lo stesso peso. La media generale usa le medie delle materie con voti. La valutazione finale spetta al docente.','End-of-term estimate. Counted grades have equal weight. The overall average uses the means of graded subjects. Teachers decide final marks.')}</p>`;
+    <details class="sim-info"><summary>${t('Come funziona la stima?','How does the estimate work?')}</summary>
+      <p class="sim-note">${t('Le simulazioni sono private e non cambiano i voti reali. “Media attuale” usa la media della materia o esclude la prova se mancano voti.', 'Simulations are private and leave grades unchanged. “Current avg.” uses the subject average or skips the test if there are no grades.')}</p>
+      <p class="sim-foot">${t('Stima di fine periodo. Ogni voto conteggiato ha lo stesso peso. La media generale usa le medie delle materie con voti. La valutazione finale spetta al docente.','End-of-term estimate. Counted grades have equal weight. The overall average uses the means of graded subjects. Teachers decide final marks.')}</p></details>`;
   let initialized=false, original=null, link=null, dirty=false;
   const value=id=>$('#sim'+id).value;
   const set=(id,v)=>{$('#sim'+id).value=v};
@@ -64,8 +83,11 @@ window.schoolSimulator=(()=>{
   }
   function drawMarks(values){
     const choices=Array.from({length:37},(_,i)=>10-i/4).map(n=>`<option value="${n}">${num(n)}</option>`).join('');
-    $('#simMarks').innerHTML=Array.from({length:Number(value('Count'))},(_,i)=>`<label>${t('Ipotesi','Estimate')} ${i+1}
-      <select><option value="">${t('Media attuale','Current avg.')}</option>${choices}</select></label>`).join('');
+    $('#simMarks').innerHTML=Array.from({length:Number(value('Count'))},(_,i)=>`<div class="sim-test">
+      <label for="simMark${i}">${t('Voto','Grade')} ${i+1}</label>
+      <select id="simMark${i}"><option value="">${t('Media attuale','Current avg.')}</option>${choices}</select>
+      <input type="range" min="1" max="10" step=".25" aria-label="${t('Simula voto','Simulate grade')} ${i+1}">
+    </div>`).join('');
     root.querySelectorAll('#simMarks select').forEach((el,i)=>el.value=values[i]??'');
   }
   function drawLinks(){
@@ -106,16 +128,43 @@ window.schoolSimulator=(()=>{
       <p>${r.count===1?t('1 voto in media','1 counted grade'):r.count?t(`${r.count} voti in media`,`${r.count} counted grades`):t('Nessun voto conteggiato','No counted grades')}
       ${newSubject?' · '+t('La materia entra nella stima generale','New subject in overall estimate'):trend?' · '+t('Variazione generale ','Overall change ')+trend:''}</p>`;
   }
+  function drawResult(s,r){
+    $('#simResults').hidden=false;
+    text('Error','');
+    const score=mark(r.predicted);
+    const changed=$('#simPredicted').textContent!==score;
+    text('Predicted',score);
+    text('RealLabel',r.count?t('Media attuale','Current average'):t('Nessun voto','No counted grades'));
+    text('Real',mark(r.current));
+    text('Delta',r.current===r.predicted?'':delta(r.current,r.predicted));
+    text('Overall',r.overall===r.projected?mark(r.overall):mark(r.overall)+' → '+mark(r.projected));
+    $('#simArc').style.strokeDashoffset=100-(r.predicted??0)*10;
+    $('#simPin').style.transform='rotate('+s.target*36+'deg)';
+    if(changed && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const el=$('#simPredicted');
+      el.getAnimations?.().forEach(a=>a.cancel());
+      el.animate?.([{transform:'translateY(3px)',opacity:.75},{transform:'none',opacity:1}],{duration:160});
+    }
+  }
+  function syncSliders(s,r){
+    root.querySelectorAll('.sim-test').forEach((row,i)=>{
+      const slider=row.querySelector('input');
+      const select=row.querySelector('select');
+      slider.disabled=select.disabled=i===0 && r.skip;
+      slider.value=s.values[i]??Math.round((r.current??s.target)*4)/4;
+      slider.style.setProperty('--fill',((slider.value-1)/9*100)+'%');
+      slider.setAttribute('aria-valuetext',s.values[i]==null?select.options[0].text:num(s.values[i]));
+      row.classList.toggle('is-default',s.values[i]==null);
+    });
+  }
   function goalText(goal,target){
-    if(goal.needed===null)return goal.achieved?t('Obiettivo già raggiunto.','Target already reached.'):t('Nessuna prova rimasta. Aggiungi una prova per simulare il recupero.','No tests left. Add a test to plan your next grade.');
-    if(!goal.possible)return t(`Servirebbe ${fmt(goal.needed)}. Con il massimo arrivi a ${fmt(goal.maximum)}. Prova con più voti o abbassa l’obiettivo.`,
-      `You would need ${fmt(goal.needed)}. Full marks get you to ${fmt(goal.maximum)}. Try more tests or a lower target.`);
-    if(goal.any)return t('Anche con il minimo mantieni l’obiettivo.','Even the lowest grades keep you on target.');
-    if(goal.example.length===1&&Math.abs(goal.needed-goal.example[0])<1e-10)
-      return t(`Con <b>${num(goal.example[0])}</b> arrivi a ${num(target)}.`,`A <b>${num(goal.example[0])}</b> takes you to ${num(target)}.`);
-    const example=goal.example.map(num).join(' · ');
-    return t(`Per arrivare a ${num(target)} serve ${fmt(goal.needed)} di media. ${goal.example.length===1?'Voto minimo':'Una combinazione minima'} <b>${example}</b>.`,
-      `To reach ${num(target)} you need an average of ${fmt(goal.needed)}. ${goal.example.length===1?'Minimum grade':'One minimum combination'} <b>${example}</b>.`);
+    if(goal.needed===null)return goal.achieved?t('Obiettivo raggiunto','Target reached'):t('Aggiungi una prova per simulare.','No tests left. Add a test.');
+    if(!goal.possible)return t(`Al massimo <b>${fmt(goal.maximum)}</b>. Aggiungi prove o riduci l’obiettivo.`,
+      `Maximum <b>${fmt(goal.maximum)}</b>. Add tests or lower the target.`);
+    if(goal.any)return t('Obiettivo garantito anche con 1.','Even a 1 keeps you on target.');
+    if(goal.example.length===1)return t(`Per il ${num(target)} serve almeno <b>${num(goal.example[0])}</b>`,`For ${num(target)} you need <b>${num(goal.example[0])}</b> or more`);
+    return t(`Per il ${num(target)} serve una media di <b>${fmt(goal.needed)}</b>`,
+      `For ${num(target)} you need an average of <b>${fmt(goal.needed)}</b>`);
   }
   function notice(r){
     return r.skip?`<p class="sim-alert">${r.link==='result'?
@@ -125,6 +174,7 @@ window.schoolSimulator=(()=>{
   function drawPriorities(s){
     const k=s.values.length;
     const groups=M.priorities(data,SUBJECTS,s,s.threshold,k,localDate());
+    text('RankCount',groups.recover.length+groups.improve.length||'');
     const row=(item,i)=>{
       const {task,subject,current,target,goal}=item;
       const due=task?tr(task.kind)+' · '+dueText(task.due)+' · '+date(task.due):t('Nessuna prova nei prossimi 7 giorni','No test in the next 7 days');
@@ -151,12 +201,13 @@ window.schoolSimulator=(()=>{
         <div class="sim-actions">${action('edit',t('Modifica','Edit'),'text-button',s.id)}
         ${action('copy',t('Duplica','Duplicate'),'text-button',s.id)}
         ${action('delete',t('Elimina','Delete'),'text-button',s.id)}</div></article>`;
-    }).join('')||`<p>${t('Salva fino a tre scenari per confrontare le stime. Si aggiornano quando registri nuovi voti.','Save up to three scenarios to compare estimates. They update when you record grades.')}</p>`;
+    }).join('')||`<p>${t('Salva una simulazione per confrontarla qui.','Save a simulation to compare it here.')}</p>`;
   }
-  function update(){
+  function update(sliderMoved=false){
     const s=draft();
-    text('EditorTitle',original?t('Modifica scenario','Edit scenario'):t('Se prendessi…','What if…'));
-    text('Period',period(s)+' · '+t('Sufficienza','Pass mark')+' '+(s.threshold??'—').toString().replace('.',english?'.':','));
+    $('#simEditorTitle').hidden=!original;
+    text('EditorTitle',t('Modifica scenario','Edit scenario'));
+    text('Period',(s.from||s.to?period(s):t('Periodo','Dates'))+' · '+t('Sufficienza','Pass mark')+' '+(s.threshold??'—').toString().replace('.',english?'.':','));
     $('#simName').placeholder=tr(s.subject)+' · '+t('Scenario','Scenario')+' '+(list().length+1);
     const invalid=!s.target||!s.threshold||s.from&&s.to&&s.from>s.to||!$('#simFrom').validity.valid||!$('#simTo').validity.valid;
     const stale=original&&!Planner.equal(original,byId(original.id));
@@ -166,20 +217,22 @@ window.schoolSimulator=(()=>{
     text('Message',stale?t('Scenario cambiato su un altro dispositivo. Riaprilo dal confronto.','Scenario changed elsewhere. Reopen it from the comparison.'):
       full?t('Hai già tre scenari. Modifica o elimina uno di quelli salvati.','You have three scenarios. Edit or delete a saved one.'):'');
     if(invalid){
-      text('Forecast',t('Controlla le date e inserisci medie da 1 a 10, con al massimo due decimali.','Check the dates and enter values from 1 to 10, with up to two decimals.'));
-      for(const id of ['Goal','Review','Priorities','Assumption'])text(id,'');
+      $('#simResults').hidden=true;
+      text('Error',t('Controlla le date e inserisci medie da 1 a 10, con al massimo due decimali.','Check the dates and enter values from 1 to 10, with up to two decimals.'));
+      for(const id of ['Goal','Review','Priorities','RankCount'])text(id,'');
       return;
     }
     const r=M.project(data,s);
-    $('#simForecast').innerHTML=forecast(s,r);
-    $('#simGoal').innerHTML=`<p>${r.goal.achieved&&r.goal.needed!==null?t('Obiettivo già raggiunto. ','Target already reached. '):''}${goalText(r.goal,s.target)}</p>`+
-      (r.goal.example.length?action('use',r.goal.example.length===1?t('Prova questo voto','Try this grade'):t('Prova questi voti','Try these grades')):'');
-    const first=root.querySelector('#simMarks select');
-    if(first)first.disabled=r.skip;
-    text('Assumption',r.assumed?(r.current===null?t('Scegli un voto per vedere una stima. I campi vuoti sono esclusi.','Choose a grade to see an estimate. Blank slots are excluded.'):
-      t('Le ipotesi lasciate su “Media attuale” proiettano la tua media sulle prove rimanenti.','“Current avg.” projects your current average for those tests.')):'');
+    drawResult(s,r);
+    syncSliders(s,r);
+    const reached=r.predicted!==null && r.predicted+1e-10>=s.target && s.values.some((v,i)=>v!==null && (!r.skip||i>0));
+    $('#simGoal').classList.toggle('reached',reached);
+    const hint=reached?t('✓ Obiettivo raggiunto nella stima','✓ Projected target reached'):!r.count && r.predicted==null && s.values.length
+      ? t('Scegli un voto per iniziare.','No counted grades. Pick a grade.') : goalText(r.goal,s.target);
+    $('#simGoal').innerHTML=`<p>${hint}</p>`+
+      (r.goal.example.length&&!reached?action('use',t('Prova','Try')):'');
     $('#simReview').innerHTML=notice(r)+(r.link==='linked'?action('record',t('Registra il voto reale','Record actual grade')):'');
-    drawPriorities(s);
+    if(!sliderMoved)drawPriorities(s);
   }
   function refresh(){
     if(!root.classList.contains('active'))return;
@@ -197,14 +250,25 @@ window.schoolSimulator=(()=>{
   function canDiscard(){
     return !dirty||confirm(t('Scartare le modifiche allo scenario aperto?','Discard changes to the open scenario?'));
   }
+  // A tap on the initial thumb doesn't change its numeric value, but
+  // explicitly selects that grade instead of the current-average placeholder.
+  $('#simMarks').addEventListener('click',event=>{
+    const slider=event.target;
+    if(slider.type==='range' && slider.closest('.is-default')){
+      slider.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
   $('#simForm').addEventListener('input',event=>{
     const id=event.target.id;
     dirty=true;
+    if(event.target.type==='range'){
+      event.target.closest('.sim-test').querySelector('select').value=event.target.value;
+    }
     if(id==='simCount')drawMarks(marks());
     if(id==='simSubject')link=null;
     if(id==='simLink'&&value('Link')!=='!')selectTask(data.tasks.find(task=>task.id===value('Link')));
     if(['simCount','simFrom','simTo','simSubject','simLink'].includes(id))drawLinks();
-    if(id!=='simName')update();
+    if(id!=='simName')update(event.target.type==='range');
   });
   $('#simForm').addEventListener('submit',async e=>{
     e.preventDefault();
