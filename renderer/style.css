@@ -560,3 +560,75 @@ body.dark .grade-inline-editor :is(input:not([type=checkbox]),select) { backgrou
 #grades form.form-card input[type=date] {appearance:none;-webkit-appearance:none}
 #grades .grade-choice .grade-preview {font-size:13px}
 #grades .subject-grade-row,#grades .grade-item {overflow-wrap:anywhere}
+
+/* Impegni */
+#tasks [hidden] {display:none!important}
+#tasks .register-title {display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
+#tasks h1 {margin:0;font:800 32px/1.15 var(--font);letter-spacing:-.05em}
+#toggleTaskForm {display:flex;align-items:center;gap:6px;min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:24px;color:var(--accent);padding:7px 15px;font:700 15px var(--font)}
+#toggleTaskForm span:first-child {font-size:19px;transition:transform .26s}
+#toggleTaskForm[aria-expanded=true] span:first-child {transform:rotate(45deg)}
+.agenda-overview {display:flex;align-items:center;justify-content:space-evenly;gap:22px;border-radius:22px;padding:18px 22px;color:white;background:radial-gradient(ellipse at 4% 5%,#8076fb,transparent 58%),linear-gradient(125deg,#584ccc,#283771);box-shadow:0 10px 24px #292a801f;font-variant-numeric:tabular-nums}
+.agenda-dial {position:relative;width:38%;max-width:118px;aspect-ratio:1;display:grid;place-content:center;text-align:center;font-size:13px;font-weight:600}
+.agenda-dial svg {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#ffffff42;stroke-width:6;transform:rotate(-90deg)}
+.agenda-dial strong {font:780 32px/1.1 var(--font);letter-spacing:-.05em}
+#agendaProgress {stroke:#99f8db;stroke-linecap:round;stroke-dashoffset:100;transition:stroke-dashoffset .48s ease}
+.agenda-stats {display:grid;flex:1;max-width:215px;gap:8px;font-size:14px;font-weight:550}
+.agenda-stats div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.agenda-stats strong {font-size:16px;background:#ffffff20;border-radius:10px;padding:2px 9px;min-width:34px;text-align:center}
+#agendaDone {font-size:12px;padding:2px 6px;background:var(--accent-soft);border-radius:8px}
+#taskForm {margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;padding:19px;scroll-margin-top:12px}
+#taskForm :is(h2,.form-row,label,.primary-button) {min-width:0;margin:0}
+#taskForm label {font-size:13px}
+#taskForm :is(input,select) {margin:5px 0 0;width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px;border-radius:12px}
+#taskForm input[type=date] {appearance:none;-webkit-appearance:none}
+#taskForm .primary-button {justify-content:center;gap:10px;color:white;background:linear-gradient(120deg,#5b4bd3,#405ab8);font-size:16px}
+.agenda-dates {display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.agenda-dates button {border:none;border-radius:12px;color:var(--ink);background:var(--accent-soft);font:650 13px var(--font);padding:6px 2px;min-height:39px}
+.agenda-dates [aria-pressed=true] {background:#524dcc;color:white}
+.agenda-list {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#tasks .agenda-day {margin:10px 3px 0;font:720 15px/1.4 var(--font);letter-spacing:-.02em}
+#tasks .agenda-day:first-child {margin-top:0}
+#tasks .agenda-day.late {color:#b02a45}
+body.dark #tasks .agenda-day.late {color:#ffabb7}
+.agenda-row {display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:6px;border-radius:19px;background:var(--surface);border:1px solid var(--line);padding:12px 9px;box-shadow:0 6px 15px #2837710a;overflow-wrap:anywhere}
+.agenda-content {display:grid;gap:4px;line-height:1.35}
+.agenda-content strong {font-size:16px;letter-spacing:-.02em}
+.agenda-content>span {color:var(--muted);font-size:13px}
+.agenda-tags {display:flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:600;margin-top:3px}
+.agenda-tags span {background:var(--accent-soft);border-radius:8px;padding:3px 7px}
+.effort::before {content:'';display:inline-block;width:7px;height:7px;background:#7970eb;border-radius:50%;margin-right:5px}
+.effort[data-level="1"]::before {background:#1da686}
+.effort[data-level="3"]::before {background:#ea7250}
+#tasks .agenda-check {display:grid;place-items:center;position:relative;width:42px;height:44px;margin:0;cursor:pointer}
+#tasks .agenda-check input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.agenda-check span {display:grid;place-items:center;border:2px solid var(--accent);color:transparent;border-radius:50%;width:25px;height:25px;font-size:16px;font-weight:750}
+.agenda-check input:focus-visible+span {outline:3px solid var(--accent);outline-offset:3px}
+.agenda-check input:checked+span {background:#20846e;border-color:#20846e;color:white}
+#completedTasks .agenda-content strong {text-decoration:line-through;color:var(--muted)}
+.agenda-actions {display:flex;gap:2px}
+.agenda-actions button {display:grid;place-items:center;width:37px;height:40px;padding:0;background:none;color:var(--muted);border:0;border-radius:12px}
+.agenda-actions button:hover {background:var(--accent-soft);color:var(--ink)}
+.agenda-actions svg,.agenda-empty svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.agenda-empty {display:grid;justify-items:center;gap:10px;padding:28px 14px;background:var(--surface);border-radius:18px;font-size:15px}
+.agenda-empty svg {width:30px;height:30px;color:var(--accent)}
+@media(max-width:480px){.agenda-actions{flex-direction:column}#taskForm{padding:15px}#taskForm .form-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#taskForm :is(input,select){padding-inline:7px}}
+@media(max-width:360px){.agenda-overview{gap:14px;padding:14px}.agenda-row{gap:3px;padding:10px 4px}.agenda-dial strong{font-size:26px}#agendaSwitch button{font-size:13px}}
+@media(min-width:900px){
+ .app-shell:has(#tasks.active){max-width:1080px;padding-inline:24px}
+ .app-shell:has(#tasks.active) main{display:block;padding:0}
+ #toggleTaskForm{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #tasks.active :is(.agenda-overview,#taskForm,.agenda-list){animation:gradeReveal .32s cubic-bezier(.2,.8,.2,1)}
+ #tasks.active #agendaProgress {animation:agendaFill .58s ease-out}
+ #tasks button,.agenda-check span {transition:transform .18s,background-color .2s,color .2s}
+ #tasks button:active,.agenda-check:active span {transform:scale(.92)}
+}
+@keyframes agendaFill {from{stroke-dashoffset:100}}
+.agenda-check span {pointer-events:none}
+
+body.dark #taskForm :is(input,select) {background:var(--bg);color:var(--ink);border-color:var(--line)}
+body.dark #taskForm input::placeholder {color:var(--muted);opacity:1}
+#tasks .register-browse,#tasks .agenda-row {min-width:0}
+#tasks .agenda-list {position:relative}

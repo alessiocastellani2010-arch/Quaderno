@@ -9,7 +9,7 @@ async function start(){
     args:['--user-data-dir='+userData],timeout:18000});
   const p=await app.firstWindow();
   p.setDefaultTimeout(12000);
-  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.4');
+  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.5');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),userData);
   await app.evaluate(({session,BrowserWindow})=>{
     BrowserWindow.getAllWindows()[0].hide();
@@ -46,9 +46,19 @@ async function start(){
   assert.equal(await p.inputValue('#simMarks select'),'8.25');
   await p.click('#simSave');
   await p.waitForFunction(()=>!busySaving&&profile.state.data.scenarios?.length===1);
+  await p.click('#menuToggle');
+  await p.click('.tab[data-page=tasks]');
+  await p.fill('#taskForm [name=title]','Test offline');
+  await p.click('[data-days="1"]');
+  await p.click('#taskForm .primary-button');
+  await p.click('#taskList [data-status]');
+  await p.click('[aria-controls=completedTasks]');
+  await p.click('#completedTasks [data-status]');
+  await p.waitForFunction(()=>!busySaving&&profile.state.data.tasks[0].status==='Da fare');
   await app.close();
   p=await start();
+  assert.equal(await p.evaluate(()=>data.tasks[0].title),"Test offline");
   assert.equal(await p.evaluate(()=>data.grades[0].value),8);
   assert.equal(await p.evaluate(()=>data.scenarios[0].values[0]),8.25);
-  console.log('Installed Windows 1.2.4, isolated profile, offline reopen OK');
+  console.log('Installed Windows 1.2.5, isolated profile, offline reopen OK');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await app?.close()});

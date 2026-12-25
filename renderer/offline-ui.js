@@ -465,18 +465,49 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 const taskForm=$('#taskForm');
 taskForm.insertAdjacentHTML('beforeend',`<button id="cancelTask" hidden type="button" class="link-button">${tr('Annulla')}</button>`);
-$('#taskList').insertAdjacentHTML('afterend',`<details id="completedTasks" hidden><summary>${L('Completati','Completed')}</summary><div class="task-list"></div></details>`);
-const renderWithGrades=render;
-render=function(){
-  renderWithGrades();
-  const done=data.tasks.filter(t=>t.status==='Fatto');
-  $('#completedTasks').hidden=!done.length;
-  $('#completedTasks .task-list').innerHTML=done.map(t=>taskMarkup(t,true)).join('');
+function quickDate(days){
+  const date=new Date();
+  date.setDate(date.getDate()+days);
+  return localDate(date);
+}
+function syncTaskDates(){
+  taskForm.querySelectorAll('[data-days]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(taskForm.elements.due.value===quickDate(Number(button.dataset.days))));
+  });
+}
+function displayTaskForm(open){
+  taskForm.hidden=!open && !wideRegister.matches;
+  $('#toggleTaskForm').setAttribute('aria-expanded',String(!taskForm.hidden));
+  label('#toggleTaskForm span:last-child',taskForm.hidden?(editTaskId?L('Modifica','Edit'):L('Nuovo','New')):L('Chiudi','Close'));
+}
+function prepareAgenda(){
+  displayTaskForm(!data.tasks.length || !!editTaskId || !!taskForm.elements.title.value);
+  syncTaskDates();
+  renderAgenda(data.tasks.filter(t=>t.status!=='Fatto'));
+}
+wideRegister.addEventListener('change',prepareAgenda);
+$('#toggleTaskForm').onclick=()=>{
+  const opening=taskForm.hidden;
+  displayTaskForm(opening);
+  if(opening){
+    syncTaskDates();
+    taskForm.elements.title.focus({preventScroll:true});
+    taskForm.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
 };
+taskForm.elements.due.addEventListener('input',syncTaskDates);
+taskForm.querySelectorAll('[data-days]').forEach(button=>{
+  button.onclick=()=>{
+    taskForm.elements.due.value=quickDate(Number(button.dataset.days));
+    syncTaskDates();
+  };
+});
 function finishTask(){
   editTaskId=null;
   taskForm.reset();
   taskForm.elements.due.value=localDate();
+  syncTaskDates();
+  displayTaskForm(!data.tasks.length);
   $('#cancelTask').hidden=true;
   label('#taskForm h2',tr('Nuovo impegno'));
   label('#taskForm .primary-button',tr('Aggiungi impegno')+' ＋');
@@ -494,6 +525,8 @@ document.addEventListener('click',event=>{
     if(name==='kind'&&![...field.options].some(o=>o.value===task.kind))field.add(new Option(task.kind,task.kind));
     field.value=task[name];
   }
+  displayTaskForm(true);
+  syncTaskDates();
   $('#cancelTask').hidden=false;
   label('#taskForm h2',L('Modifica impegno','Edit task'));
   label('#taskForm .primary-button',tr('Salva modifiche'));
@@ -509,6 +542,7 @@ taskForm.onsubmit=event=>{
   Object.assign(task,{title:f.title.value.trim(),due:f.due.value,subject:f.subject.value,kind:f.kind.value,difficulty:Number(f.difficulty.value)});
   if(!editing)data.tasks.push(task);
   saveGradeChange(()=>{
+    if(!editing)$('#agendaSwitch button').click();
     finishTask();render();
     toast(editing?L('Impegno aggiornato','Task updated'):tr('Impegno aggiunto'));
   });

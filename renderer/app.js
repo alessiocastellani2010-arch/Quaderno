@@ -1,4 +1,9 @@
 const translations = {
+  "Nuovo":"New",
+  "Modifica impegno":"Edit task",
+  "In ritardo":"Overdue",
+  "Completati":"Completed",
+  "Tra 7 giorni":"In 7 days",
   "Medie":"Averages",
   "Cronologia":"History",
   "Statistiche private":"Private statistics",
@@ -427,7 +432,7 @@ function roundGradeUp(value){return Math.ceil((value-1e-9)*4)/4}
 function gradeTone(value){if(value>=8)return'tone-excellent';if(value>=6)return'tone-good';if(value>=5)return'tone-ok';return'tone-poor'}
 function gradesFor(subject){return data.grades.filter(g=>g.subject===subject)}
 function averageLabel(value){return value===null?'—':value.toFixed(2).replace('.',english?'.':',')}
-function iconSvg(name){const d={edit:'<path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"/><path d="m13.5 7 3.5 3.5"/>',remove:'<path d="M5 5l14 14M19 5 5 19"/>',chevron:'<path d="m6 9 6 6 6-6"/>'};return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(d[name]||d.chevron)+'</svg>'}
+function iconSvg(name){const d={tasks:'<path d="m5 12 4 4L19 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/>',edit:'<path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"/><path d="m13.5 7 3.5 3.5"/>',remove:'<path d="M5 5l14 14M19 5 5 19"/>',chevron:'<path d="m6 9 6 6 6-6"/>'};return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(d[name]||d.chevron)+'</svg>'}
 function subjectSparklineMarkup(subject){const list=countedGrades(gradesFor(subject)).sort((a,b)=>a.date.localeCompare(b.date));if(list.length<2)return '<span class="sparkline-empty" aria-hidden="true">—</span>';const lo=Math.min(...list.map(g=>g.value)),hi=Math.max(...list.map(g=>g.value)),span=hi-lo||1,points=list.map((g,i)=>(4+i*(46/(list.length-1))+','+(18-((g.value-lo)/span)*14))).join(' ');return '<svg class="subject-sparkline" viewBox="0 0 54 22" role="img" aria-label="Andamento dei voti conteggiati di '+escapeHtml(subject)+'"><polyline points="'+points+'"/></svg>'}
 function populateSelects(){$$('select[name="subject"]').forEach(select=>{const current=select.value;select.innerHTML=SUBJECTS.map(s=>`<option value="${s}">${tr(s)}</option>`).join('');if(current)select.value=current})}
 function gradeRow(g, bySubject, swipe=true) {
@@ -477,7 +482,61 @@ function dateParts(date){const d=new Date(`${date}T12:00:00`);return{day:d.getDa
 function daysTo(date){return Math.ceil((new Date(`${date}T00:00:00`)-new Date(`${localDate()}T00:00:00`))/86400000)}
 function dueText(date){const days=daysTo(date);if(english)return days<0?`Overdue by ${-days} day${days===-1?'':'s'}`:days===0?'Today':days===1?'Tomorrow':`In ${days} days`;if(days<0)return`Scaduto da ${Math.abs(days)} ${Math.abs(days)===1?'giorno':'giorni'}`;if(days===0)return tr('Oggi');if(days===1)return tr('Domani');return`Tra ${days} giorni`}
 function priority(task){const d=daysTo(task.due),difficulty=Number(task.difficulty)||2,avg=average(gradesFor(task.subject));return(10-Math.max(-5,Math.min(10,d)))*2+difficulty*2+(avg===null?0:(10-avg)*.7)+(task.kind==='Verifica'?2:0)}
-function taskMarkup(task,controls=false){const date=dateParts(task.due),d=daysTo(task.due),avg=average(gradesFor(task.subject));return`<article data-swipe-task="${escapeHtml(task.id)}" class="task-item ${task.status==='Fatto'?'done':''}"><div class="task-date"><strong>${date.day}</strong>${escapeHtml(date.month)}</div><div class="task-info"><strong>${escapeHtml(task.title)}</strong><span>${escapeHtml(tr(task.subject))} · ${escapeHtml(dueText(task.due))}</span><div class="task-meta"><span class="pill ${d<=1?'due-soon':''}">${escapeHtml(tr(task.kind||'Compito'))}</span><span class="pill">${tr(['','Tranquilla','Media','Impegnativa'][task.difficulty]||'Media')}</span>${avg!==null&&avg<6.5?'<span class="pill due-soon">'+tr('Da ripassare')+'</span>':''}</div></div>${controls?`<div class="task-controls"><select aria-label="${tr('Stato impegno')}" data-status="${escapeHtml(task.id)}"><option value="Da fare" ${task.status==='Da fare'?'selected':''}>${tr('Da fare')}</option><option value="Fatto" ${task.status==='Fatto'?'selected':''}>${tr('Fatto')}</option></select><button class="edit-button" type="button" aria-label="${english?'Edit task':'Modifica impegno'}" data-edit-task="${escapeHtml(task.id)}">${iconSvg('edit')}</button><button class="remove-button" data-delete-task="${escapeHtml(task.id)}" aria-label="${tr('Elimina impegno')}">${iconSvg('remove')}</button></div>`:''}</article>`}
+function taskMarkup(task){const date=dateParts(task.due),d=daysTo(task.due),avg=average(gradesFor(task.subject));return`<article data-swipe-task="${escapeHtml(task.id)}" class="task-item ${task.status==='Fatto'?'done':''}"><div class="task-date"><strong>${date.day}</strong>${escapeHtml(date.month)}</div><div class="task-info"><strong>${escapeHtml(task.title)}</strong><span>${escapeHtml(tr(task.subject))} · ${escapeHtml(dueText(task.due))}</span><div class="task-meta"><span class="pill ${d<=1?'due-soon':''}">${escapeHtml(tr(task.kind||'Compito'))}</span><span class="pill">${tr(['','Tranquilla','Media','Impegnativa'][task.difficulty]||'Media')}</span>${avg!==null&&avg<6.5?'<span class="pill due-soon">'+tr('Da ripassare')+'</span>':''}</div></div></article>`}
+function agendaRow(task,done){
+  const id=escapeHtml(task.id), title=escapeHtml(task.title);
+  const kind=tr(task.kind||'Compito');
+  const level=tr(['','Tranquilla','Media','Impegnativa'][task.difficulty]||'Media');
+  const avg=average(gradesFor(task.subject));
+  const review=!done && avg!==null && avg<6.5;
+  const action=done?(english?'Reopen':'Riapri'):(english?'Complete':'Completa');
+  return `<article class="agenda-row" data-swipe-task="${id}">
+    <label class="agenda-check"><input type="checkbox" data-status="${id}" ${done?'checked':''} aria-label="${action} · ${title}"><span aria-hidden="true">✓</span></label>
+    <div class="agenda-content">
+      <strong>${title}</strong>
+      <span>${escapeHtml(tr(task.subject))} · ${escapeHtml(kind)}</span>
+      <div class="agenda-tags"><span class="effort" data-level="${Number(task.difficulty)}">${level}</span>${review?`<span>${tr('Da ripassare')}</span>`:''}</div>
+    </div>
+    <div class="agenda-actions">
+      <button type="button" data-edit-task="${id}" aria-label="${tr('Modifica impegno')} · ${title}">${iconSvg('edit')}</button>
+      <button type="button" data-delete-task="${id}" aria-label="${tr('Elimina impegno')} · ${title}">${iconSvg('trash')}</button>
+    </div>
+  </article>`;
+}
+function agendaGroups(items,done){
+  if(!items.length){
+    const message=done?(english?'No completed tasks yet.':'Nessun impegno completato.')
+      :tr('Nessun impegno aperto');
+    return `<div class="agenda-empty">${iconSvg('tasks')}<strong>${message}</strong></div>`;
+  }
+  let previous='';
+  return items.map(task=>{
+    let heading='';
+    if(previous!==task.due){
+      previous=task.due;
+      const days=daysTo(task.due);
+      const date=new Date(task.due+'T12:00:00').toLocaleDateString(locale,{
+        day:'numeric',month:'short',...(task.due.slice(0,4)!==localDate().slice(0,4)?{year:'numeric'}:{})
+      });
+      const relative=days===0?tr('Oggi'):days===1?tr('Domani'):days<0&&!done?tr('In ritardo'):'';
+      heading=`<h2 class="agenda-day${days<0&&!done?' late':''}">${relative?relative+' · ':''}${date}</h2>`;
+    }
+    return heading+agendaRow(task,done);
+  }).join('');
+}
+function renderAgenda(openTasks){
+  const done=data.tasks.filter(t=>t.status==='Fatto').sort((a,b)=>b.due.localeCompare(a.due));
+  const ordered=[...openTasks].sort((a,b)=>a.due.localeCompare(b.due)||priority(b)-priority(a));
+  const days=ordered.map(t=>daysTo(t.due));
+  $('#agendaOpen').textContent=ordered.length;
+  $('#agendaDone').textContent=done.length;
+  $('#agendaToday').textContent=days.filter(d=>d===0).length;
+  $('#agendaTomorrow').textContent=days.filter(d=>d===1).length;
+  $('#agendaLate').textContent=days.filter(d=>d<0).length;
+  $('#agendaProgress').style.strokeDashoffset=100-100*done.length/Math.max(1,data.tasks.length);
+  $('#taskList').innerHTML=agendaGroups(ordered,false);
+  $('#completedTasks').innerHTML=agendaGroups(done,true);
+}
 function renderGradeList() {
   const filter = selectedSubjectFilter;
   const recent = data.grades.filter(g=>!filter || g.subject===filter)
@@ -664,7 +723,7 @@ function render(){
   $('#homeTasks').innerHTML=byDate.slice(0,3).map(task=>taskMarkup(task)).join('')||'<div class="empty-action"><span aria-hidden="true">'+iconSvg('tasks')+'</span><span>'+tr('Nessuna scadenza in vista')+'</span><button type="button" data-empty-page="tasks">'+tr('Aggiungi un impegno')+'</button></div>';
   renderSubjectCards('#subjectAverages',tr('Aggiungi il primo voto per vedere le medie.'));
   renderSubjectCards('#gradeAverages',tr('Le medie appariranno qui.'));
-  $('#taskList').innerHTML=[...openTasks].sort((a,b)=>priority(b)-priority(a)).map(task=>taskMarkup(task,true)).join('')||'<div class="empty-action"><span aria-hidden="true">'+iconSvg('tasks')+'</span><span>'+tr('Nessun impegno aperto')+'</span><button type="button" data-empty-page="tasks">'+tr('Aggiungi un impegno')+'</button></div>';
+  renderAgenda(openTasks);
   populateSelects();
   renderSuggestions();
 }
@@ -840,8 +899,7 @@ $('#toggleGradeForm').onclick=()=>{
   if($('#gradeEntry').hidden)revealGradeEntry();
   else setGradeEntry(false);
 };
-const registerSwitch=$('.register-switch');
-registerSwitch.addEventListener('click',event=>{
+$$('.register-switch').forEach(registerSwitch=>registerSwitch.addEventListener('click',event=>{
   const selected=event.target.closest('button');
   if(!selected)return;
   for(const button of registerSwitch.querySelectorAll('button')){
@@ -849,7 +907,7 @@ registerSwitch.addEventListener('click',event=>{
     document.getElementById(button.getAttribute('aria-controls')).hidden=button!==selected;
   }
   registerSwitch.classList.toggle('history-selected',selected===registerSwitch.lastElementChild);
-});
+}));
 $('.grade-shortcuts').innerHTML=[4,5,6,7,8,9,10].map(n=>
   `<button type="button" data-mark="${n}" aria-pressed="false">${n}</button>`).join('');
 $('#grades').addEventListener('click',event=>{
@@ -859,7 +917,7 @@ $('#grades').addEventListener('click',event=>{
   field.value=button.dataset.mark;
   field.dispatchEvent(new Event('change',{bubbles:true}));
 });
-function showPage(page){if(page==='grades')prepareRegister();$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));syncPageMenu();window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
+function showPage(page){if(page==='grades')prepareRegister();if(page==='tasks')prepareAgenda();$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));syncPageMenu();window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
 function toast(message,type='success',undo=null){const el=$('#toast');el.replaceChildren(document.createTextNode(tr(message)));if(undo){const button=document.createElement('button');button.type='button';button.textContent=tr('Annulla');button.setAttribute('aria-label',tr('Annulla eliminazione'));button.addEventListener('click',()=>{el.classList.remove('show');undo()},{once:true});el.append(button);}el.classList.toggle('error',type==='error');el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),undo?6000:type==='error'?7000:2400)}
 function updateGradePreview(raw, preview=$('#gradePreview')) {
   const form=preview.closest('form');
@@ -1013,7 +1071,31 @@ document.addEventListener('click',async event=>{
     scheduleTaskDelete(delTask.dataset.deleteTask);
   }
 });
-document.addEventListener('change',event=>{if(event.target.matches('[data-status]')){const task=data.tasks.find(t=>t.id===event.target.dataset.status);if(task){task.status=event.target.value;save()}}});
+document.addEventListener('change',event=>{
+  const box=event.target;
+  if(!box.matches('[data-status]'))return;
+  const task=data.tasks.find(t=>t.id===box.dataset.status);
+  if(!task)return;
+  const list=box.closest('.agenda-list');
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before=new Map();
+  if(motion)list.querySelectorAll('.agenda-row').forEach(row=>{
+    before.set(row.dataset.swipeTask,row.offsetTop);
+  });
+  task.status=box.checked?'Fatto':'Da fare';
+  saveGradeChange(()=>{
+    renderAgenda(data.tasks.filter(t=>t.status!=='Fatto'));
+    if(motion && list.isConnected && !list.hidden){
+      list.querySelectorAll('.agenda-row').forEach(row=>{
+        const top=before.get(row.dataset.swipeTask);
+        if(top===undefined || top===row.offsetTop)return;
+        row.animate?.([{transform:`translateY(${top-row.offsetTop}px)`},{transform:'none'}],
+          {duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});
+      });
+    }
+    toast(box.checked?(english?'Task completed':'Impegno completato'):(english?'Task reopened':'Impegno riaperto'));
+  });
+});
 $('#exportButton').addEventListener('click',()=>{const file=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=`quaderno-backup-${localDate()}.json`;a.click();URL.revokeObjectURL(url);toast(tr('Backup esportato'))});
 $('#csvFile').addEventListener('change',async event=>{
   const file=event.target.files[0];

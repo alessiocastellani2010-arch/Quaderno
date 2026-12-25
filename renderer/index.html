@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
   <link rel="stylesheet" href="friends.css?v=12">
   <link rel="stylesheet" href="offline.css?v=1">
   <link rel="stylesheet" href="simulator.css?v=2">
@@ -131,16 +131,50 @@
       <section id="simulator" class="page" aria-labelledby="simHeading"></section>
 
       <section id="tasks" class="page">
-        <div class="page-heading"><p class="eyebrow">Un passo alla volta</p><h1>Impegni</h1><p class="intro">Compiti e verifiche, con le scadenze in vista.</p></div>
+        <div class="register-title">
+          <h1>Impegni</h1>
+          <button type="button" id="toggleTaskForm" aria-expanded="false" aria-controls="taskForm">
+            <span aria-hidden="true">＋</span> <span>Nuovo</span>
+          </button>
+        </div>
+        <div class="register-layout">
+          <div class="register-tools">
+            <section class="agenda-overview">
+              <div class="agenda-dial">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <circle cx="50" cy="50" r="44"/>
+                  <circle id="agendaProgress" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100"/>
+                </svg>
+                <strong id="agendaOpen"></strong><span>Da fare</span>
+              </div>
+              <div class="agenda-stats">
+                <div><span>Oggi</span><strong id="agendaToday"></strong></div>
+                <div><span>Domani</span><strong id="agendaTomorrow"></strong></div>
+                <div><span>In ritardo</span><strong id="agendaLate"></strong></div>
+              </div>
+            </section>
         <form id="taskForm" class="form-card">
           <h2>Nuovo impegno</h2>
           <label>Titolo<input name="title" maxlength="90" placeholder="es. Esercizi pagina 42" required></label>
           <div class="form-row"><label>Materia<select name="subject" required></select></label><label>Scadenza<input name="due" type="date" required></label></div>
+          <div class="agenda-dates">
+            <button type="button" data-days="0">Oggi</button>
+            <button type="button" data-days="1">Domani</button>
+            <button type="button" data-days="7">Tra 7 giorni</button>
+          </div>
           <div class="form-row"><label>Tipo<select name="kind"><option value="Compito">Compito</option><option value="Verifica">Verifica</option><option value="Interrogazione">Interrogazione</option><option value="Altro">Altro</option></select></label><label>Difficoltà<select name="difficulty"><option value="1">Tranquilla</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label></div>
           <button class="primary-button" type="submit">Aggiungi impegno <span>＋</span></button>
         </form>
-        <div class="section-heading"><h2>Priorità</h2><span class="small-note">Scadenza · difficoltà · media</span></div>
-        <div id="taskList" class="task-list"></div>
+          </div>
+          <div class="register-browse">
+            <div class="register-switch" id="agendaSwitch">
+              <button type="button" aria-controls="taskList" aria-pressed="true">Da fare</button>
+              <button type="button" aria-controls="completedTasks" aria-pressed="false"><span>Completati</span> <span id="agendaDone"></span></button>
+            </div>
+            <div id="taskList" class="agenda-list"></div>
+            <div id="completedTasks" class="agenda-list" hidden></div>
+          </div>
+        </div>
       </section>
 
       <section id="friends" class="page" aria-labelledby="friendsTitle">
@@ -228,8 +262,8 @@
   <script src="offline.js?v=2"></script>
   <script src="friends.js?v=21"></script>
   <script src="grade-math.js?v=1"></script>
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
   <script src="simulator.js?v=3"></script>
-  <script src="offline-ui.js?v=3"></script>
+  <script src="offline-ui.js?v=4"></script>
 </body>
 </html>
