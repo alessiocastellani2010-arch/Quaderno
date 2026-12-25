@@ -9,7 +9,7 @@ async function start(){
     args:['--user-data-dir='+userData],timeout:18000});
   const p=await app.firstWindow();
   p.setDefaultTimeout(12000);
-  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.0');
+  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.1');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),userData);
   await app.evaluate(({session,BrowserWindow})=>{
     BrowserWindow.getAllWindows()[0].hide();
@@ -24,10 +24,12 @@ async function start(){
 (async()=>{
   let p=await start();
   assert.equal(await p.evaluate(()=>!!window.quadernoDesktop),true);
+  await p.click('#menuToggle');
   await p.click('.tab[data-page=grades]');
   await p.selectOption('#gradeInput','8');
   await p.click('#gradeSubmitButton');
   await p.waitForFunction(()=>!busySaving&&profile.state.data.grades.length===1);
+  await p.click('#menuToggle');
   await p.click('.tab[data-page=simulator]');
   await p.fill('#simTarget','8.1');
   await p.click('[data-sim=use]');
@@ -38,5 +40,5 @@ async function start(){
   p=await start();
   assert.equal(await p.evaluate(()=>data.grades[0].value),8);
   assert.equal(await p.evaluate(()=>data.scenarios[0].values[0]),8.25);
-  console.log('Installed Windows 1.2.0, isolated profile, offline reopen OK');
+  console.log('Installed Windows 1.2.1, isolated profile, offline reopen OK');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await app?.close()});

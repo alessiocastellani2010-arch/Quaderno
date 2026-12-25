@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
   <link rel="stylesheet" href="friends.css?v=12">
   <link rel="stylesheet" href="offline.css?v=1">
   <link rel="stylesheet" href="simulator.css?v=1">
@@ -183,11 +183,15 @@
         <form id="deleteAccountForm" class="form-card data-actions danger-card"><h2>Elimina account</h2><p>Elimina account, voti e impegni dal server. Questa operazione non si può annullare.</p><label>Conferma con la password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><button class="danger-button" type="submit">Elimina definitivamente l’account</button></form>
         </div><div class="form-card data-actions"><h2>Backup</h2><button id="exportButton" class="secondary-button">Esporta backup JSON <span>↓</span></button><label class="file-button">Importa backup JSON <span>↑</span><input id="importFile" type="file" accept="application/json,.json" hidden></label><p class="hint">L’importazione sostituisce i dati del quaderno aperto.</p></div>
         <div class="form-card data-actions"><h2>Importa CSV</h2><label class="file-button">Scegli un file CSV <span>↑</span><input id="csvFile" type="file" accept=".csv,text/csv" hidden></label><p class="hint">L’importazione aggiunge i dati senza sostituire quelli presenti. Usa le intestazioni: materia,voto,data,tipo,nota e/o titolo,materia,scadenza,difficolta,stato,tipo.</p><button id="csvExampleButton" class="link-button" type="button">Scarica un CSV di esempio</button><p id="csvStatus" class="hint" aria-live="polite"></p></div>
-        <div class="form-card data-actions"><h2>Promemoria</h2><button id="calendarExportButton" class="secondary-button">Esporta scadenze per Calendario <span>↗</span></button><p>Importando il file su iPhone, Calendario può avvisarti prima della scadenza. Le notifiche push direttamente dall’app richiedono HTTPS e un servizio di invio; un sito locale non può garantire avvisi quando l’app è chiusa.</p></div>
+        <div class="form-card data-actions"><h2>Promemoria</h2><button id="calendarExportButton" class="secondary-button">Esporta scadenze per Calendario <span>↗</span></button><p>Su iPhone, importa il file in Calendario per ricevere un avviso prima della scadenza.</p></div>
       </section>
     </main>
 
-    <nav class="tabbar" aria-label="Navigazione principale">
+    <button type="button" id="menuToggle" popovertarget="pageMenu">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      Menu <span id="currentPage">Oggi</span>
+    </button>
+    <nav id="pageMenu" popover class="tabbar" aria-label="Navigazione principale">
       <button class="tab active" data-page="home"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg></span>Oggi</button><button class="tab" data-page="grades"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v3m14-3v3M4 8h16v12H4zM8 12h3m-3 4h8"/></svg></span>Voti</button><button type="button" class="tab" data-page="simulator"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 15l4-5 4 3 6-8m-5 0h5v5"/></svg></span>Simula</button>
       <button class="tab" data-page="tasks"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>Impegni</button>
       <button type="button" class="tab" data-page="friends"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2c3 1 4 3 4 6"/></svg></span>Amici</button>
@@ -199,8 +203,8 @@
   <script src="offline.js?v=2"></script>
   <script src="friends.js?v=21"></script>
   <script src="grade-math.js?v=1"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
   <script src="simulator.js?v=1"></script>
-  <script src="offline-ui.js?v=2"></script>
+  <script src="offline-ui.js?v=3"></script>
 </body>
 </html>

@@ -44,6 +44,7 @@ $('#accountOnly .page-heading').insertAdjacentHTML('afterend',`
     <p id="localMessage" role="status"></p>
   </section>`);
 const panel=$('#offlinePanel');
+const offlineGroup=foldSettings(panel);
 const label=(selector,value)=>{$(selector).textContent=value};
 const message=value=>label('#localMessage',value);
 function status(value,attention=false){
@@ -56,7 +57,7 @@ function details(){
   if(guest){
     syncButton.textContent=L('Risolvi','Resolve');
     syncButton.hidden=!s.conflicts.length;
-    panel.hidden=!s.conflicts.length;
+    offlineGroup.hidden=!s.conflicts.length;
     if(!s.conflicts.length)return;
   }
   if(!guest){
@@ -135,8 +136,9 @@ function adopt(notify=false){
 }
 function showPanel(){
   showPage('settings');
+  offlineGroup.open=true;
   if(!guest&&!profile.slot && !profile.state.conflicts.length)$('#startPrepare').click();
-  requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}));
+  requestAnimationFrame(()=>offlineGroup.scrollIntoView({block:'start'}));
 }
 syncButton.onclick=showPanel;
 $('#startPrepare').onclick=()=>{
@@ -340,9 +342,10 @@ function enter(next,remote){
     $('#migrationNotice').hidden=true;
     $('#guestFriends').hidden=$('#guestSettings').hidden=false;
     $$('.signIn').forEach(b=>b.hidden=false);
-    $('#guestSettings').after(panel);
+    $('#guestSettings').after(offlineGroup);
+    offlineGroup.querySelector('summary').textContent=L('Modifiche da confrontare','Changes to review');
     [...panel.children].forEach(child=>{if(child.id!=='choices')child.hidden=true});
-    panel.hidden=!s.conflicts.length;
+    offlineGroup.hidden=!s.conflicts.length;
     status('Ospite');
   }else{
     label('#accountName',accountUsername);

@@ -83,7 +83,7 @@ const translations = {
   "Scarica un CSV di esempio": "Download a sample CSV",
   "Promemoria": "Reminders",
   "Esporta scadenze per Calendario": "Export deadlines to Calendar",
-  "Importando il file su iPhone, Calendario può avvisarti prima della scadenza. Le notifiche push direttamente dall’app richiedono HTTPS e un servizio di invio; un sito locale non può garantire avvisi quando l’app è chiusa.": "Import the file into Calendar for reminders. This app cannot send push notifications when closed.",
+  "Su iPhone, importa il file in Calendario per ricevere un avviso prima della scadenza.": "Import the file into Calendar for reminders. This app cannot send push notifications when closed.",
   "☆ Quaderno su GitHub": "☆ Quaderno on GitHub",
   "Oggi": "Today",
   "Arte": "Art",
@@ -659,7 +659,33 @@ function render(){
 }
 const renderBase=render;
 render=function(){renderBase();renderGradeList();window.schoolSimulator?.refresh()};
-function showPage(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
+function syncPageMenu(){
+  const menu=$('#pageMenu');
+  for(const tab of menu.querySelectorAll('.tab')){
+    if(tab.classList.contains('active')){
+      tab.setAttribute('aria-current','page');
+      $('#currentPage').textContent=tab.textContent.trim();
+    }else tab.removeAttribute('aria-current');
+  }
+  if(menu.matches(':popover-open')) menu.hidePopover();
+}
+syncPageMenu();
+
+function foldSettings(card){
+  const group=document.createElement('details');
+  group.name='settings-section';
+  group.className='settings-section';
+  const summary=document.createElement('summary');
+  const title=card.querySelector('h2');
+  summary.textContent=title.textContent;
+  title.hidden=true;
+  card.before(group);
+  group.append(summary,card);
+  return group;
+}
+$$('#settings .data-actions, #settings .privacy-card').forEach(foldSettings);
+
+function showPage(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));syncPageMenu();window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
 function toast(message,type='success',undo=null){const el=$('#toast');el.replaceChildren(document.createTextNode(tr(message)));if(undo){const button=document.createElement('button');button.type='button';button.textContent=tr('Annulla');button.setAttribute('aria-label',tr('Annulla eliminazione'));button.addEventListener('click',()=>{el.classList.remove('show');undo()},{once:true});el.append(button);}el.classList.toggle('error',type==='error');el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),undo?6000:type==='error'?7000:2400)}
 function updateGradePreview(raw, preview=$('#gradePreview')) {
   if (!raw.trim()) {

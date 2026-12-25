@@ -423,3 +423,57 @@ body.dark .grade-inline-editor :is(input:not([type=checkbox]),select) { backgrou
 #guestSettings,#guestFriends{margin-bottom:20px}
 #copyGuest{margin-bottom:12px}
 #syncState{color:var(--muted)}
+
+/* Compact navigation */
+#menuToggle, #pageMenu {
+  position:fixed; inset:auto 0 calc(16px + env(safe-area-inset-bottom));
+  margin:auto; transform:none; z-index:5;
+  box-shadow:0 10px 32px #16195435;
+}
+#menuToggle {
+  display:flex; align-items:center; gap:10px; width:fit-content;
+  padding:8px 9px 8px 19px; border:0; border-radius:32px;
+  background:#514ed5; color:white; font:650 15px var(--font);
+}
+#menuToggle svg {width:19px; stroke:currentColor; stroke-width:2; stroke-linecap:round}
+#currentPage {padding:9px 16px; border-radius:24px; background:#ffffff26}
+#pageMenu {
+  bottom:calc(82px + env(safe-area-inset-bottom));
+  width:min(360px,calc(100vw - 28px)); max-height:calc(100dvh - 106px - env(safe-area-inset-bottom));
+  grid-template-columns:repeat(3,1fr); gap:5px; padding:10px;
+  background:color-mix(in srgb,var(--bg) 94%,transparent);
+  border:1px solid var(--line); border-radius:26px;
+  opacity:0; transform:translateY(14px) scale(.94); transform-origin:bottom;
+  transition:opacity .18s, transform .26s cubic-bezier(.2,.8,.2,1), display .26s allow-discrete, overlay .26s allow-discrete;
+}
+#pageMenu:not(:popover-open){display:none}
+#pageMenu:popover-open {display:grid; opacity:1; transform:none}
+@starting-style {
+  #pageMenu:popover-open {opacity:0; transform:translateY(14px) scale(.94)}
+}
+#pageMenu .tab {font-size:14px; padding:13px 2px; gap:7px; color:var(--ink); border-radius:17px}
+#pageMenu .tab:hover {background:var(--accent-soft)}
+#pageMenu .tab.active {background:#514ed5; color:white}
+.settings-section {
+  background:var(--surface); border:1px solid var(--line); border-radius:18px;
+  margin:9px 0; scroll-margin-top:16px;
+}
+.settings-section > summary {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 19px; font-size:16px; font-weight:650; cursor:pointer;
+}
+.settings-section summary::-webkit-details-marker {display:none}
+.settings-section > summary::after {
+  content:""; width:8px; height:8px; border:solid var(--accent); border-width:0 2px 2px 0;
+  transform:rotate(45deg); transition:transform .22s;
+}
+.settings-section[open] > summary::after {transform:rotate(225deg)}
+#settings .settings-section > .form-card {
+  background:none; box-shadow:none; border:0; margin:0; padding:4px 19px 19px;
+  overflow-wrap:anywhere; animation:revealOptions .23s ease-out;
+}
+@keyframes revealOptions {from {opacity:0; transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){
+  #pageMenu,.settings-section > summary::after {transition:none}
+  #settings .settings-section > .form-card {animation:none}
+}
