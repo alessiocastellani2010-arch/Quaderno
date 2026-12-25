@@ -671,6 +671,55 @@ function syncPageMenu(){
 }
 syncPageMenu();
 
+// Keep the bottom edge free for taps and regular page scrolling.
+function enableMenuGesture(){
+  const menu=$('#pageMenu');
+  const available=()=>menu.isConnected && !document.body.classList.contains('account-auth')
+    && !menu.matches(':popover-open') && !document.querySelector('dialog[open]');
+  const nearBottom=y=>y>=window.innerHeight-64;
+  let start=null;
+  function begin(point){
+    start=point && available() && nearBottom(point.clientY)
+      ? {x:point.clientX,y:point.clientY} : null;
+  }
+  function finish(point){
+    const from=start;
+    start=null;
+    if(!from || !point || !available())return;
+    const rise=from.y-point.clientY;
+    if(rise<46 || rise<=1.4*Math.abs(point.clientX-from.x))return;
+    if(point.pointerType==='mouse'){
+      // Let the release click finish before opening the popover.
+      requestAnimationFrame(()=>{if(available())menu.showPopover()});
+    }else menu.showPopover();
+  }
+  // Native scrolling cancels pointer events on touchscreens.
+  document.addEventListener('touchstart',e=>begin(e.touches.length===1 ? e.touches[0] : null),{passive:true});
+  document.addEventListener('touchend',e=>finish(e.changedTouches[0]),{passive:true});
+  document.addEventListener('touchcancel',()=>{start=null});
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse')begin(e.button===0 ? e : null);
+  });
+  document.addEventListener('pointerup',e=>{
+    if(e.pointerType==='mouse')finish(e);
+  });
+  window.addEventListener('blur',()=>{start=null});
+  document.addEventListener('wheel',e=>{
+    if(!e.ctrlKey && e.deltaY<0 && nearBottom(e.clientY) && available()){
+      e.preventDefault();
+      menu.showPopover();
+    }
+  },{passive:false});
+  document.addEventListener('keydown',e=>{
+    if(e.altKey && e.key==='ArrowUp' && available()){
+      e.preventDefault();
+      menu.showPopover();
+      menu.querySelector('.active').focus();
+    }
+  });
+}
+enableMenuGesture();
+
 function foldSettings(card){
   const group=document.createElement('details');
   group.name='settings-section';

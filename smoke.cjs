@@ -65,12 +65,12 @@ async function start(offline=true){
  await p.click('#unlockForm button');
  await p.waitForSelector('#syncState');
  assert.equal(await p.evaluate(()=>data.tasks.length),2);
- await p.click('#menuToggle');
+ await p.keyboard.press('Alt+ArrowUp');
   await p.click('.tab[data-page=grades]');
  await p.selectOption('#gradeInput','8');
  await p.click('#gradeSubmitButton');
  await p.waitForFunction(()=>!busySaving&&profile.state.data.grades.length===1);
- await p.click('#menuToggle');
+ await p.keyboard.press('Alt+ArrowUp');
   await p.click('.tab[data-page=simulator]');
  await p.fill('#simTarget','8,1');
  await p.click('[data-sim=use]');
