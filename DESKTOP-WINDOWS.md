@@ -17,6 +17,16 @@ Conserva la frase e verifica che la sincronizzazione sia finita prima di
 cancellare i dati locali. Le modifiche ancora da inviare esistono solo sul PC.
 L'accesso iniziale e le funzioni Amici richiedono la connessione.
 
+## Simulatore dalla 1.2.0
+
+In Simula scegli materia, obiettivo e numero di prove. Puoi cambiare il
+periodo e la sufficienza, provare voti in quarti e confrontare tre scenari.
+Le ipotesi sono private. La sincronizzazione segue le impostazioni del
+quaderno. Il simulatore sospende la prima ipotesi collegata se la prova
+cambia o esiste già un voto della materia in quella data. Controlla il
+collegamento prima di riutilizzare l'ipotesi. La registrazione di un
+risultato effettivo richiede la conferma nel modulo Voti.
+
 ## Importazione e promemoria
 
 Nel browser originale scegli Dati → Esporta backup JSON. Apri un ospite vuoto
@@ -37,7 +47,7 @@ Il riepilogo di oggi resta disponibile con app aperta.
 Electron controlla GitHub Releases all'avvio, ogni 24 ore e da Dati →
 Cerca aggiornamenti. Conferma prima il download e poi Aggiorna e riavvia.
 Se scegli Più tardi, puoi riprendere da Dati. Il progresso del download
-appare nella barra delle applicazioni. L'installer 1.1.0 è privo di firma
+appare nella barra delle applicazioni. L'installer 1.2.0 è privo di firma
 digitale e Windows può indicare che l'autore è sconosciuto.
 Per installazioni in Program Files il client copia il pacchetto in una nuova
 cartella Quaderno-* in Download e controlla SHA-512 prima di richiedere

@@ -46,6 +46,8 @@ const translations = {
   "Ultimi voti": "Latest grades",
   "Materia:": "Subject:",
   "Mostra tutti": "Show all",
+  "Simula": "Simulate",
+  "Simula i prossimi voti": "Simulate future grades",
   "Calcola il voto necessario": "Calculate the grade you need",
   "Media obiettivo": "Target average",
   "Prossimi voti": "Upcoming grades",
@@ -347,7 +349,7 @@ function tr(s){return english && Object.hasOwn(translations,s)?translations[s]:s
 function syncLabel(label){document.getElementById('syncState').textContent=tr(label)}
 let guestData=null;
 function readGuest(){return Planner.copy(guestData||emptyData())}
-function hasGuest(){return !!(guestData?.grades.length||guestData?.tasks.length)}
+function hasGuest(){return !!(guestData?.grades.length||guestData?.tasks.length||guestData?.scenarios?.length)}
 async function canLeave(){
   await saveQueue;
   if(!document.getElementById('saveBanner').hidden){toast(tr('Riprova il salvataggio prima di uscire.'),'error');return false}
@@ -356,7 +358,7 @@ async function canLeave(){
 function restorePage(){
   const page=sessionStorage.getItem('quaderno-return');
   sessionStorage.removeItem('quaderno-return');
-  if(['grades','tasks','settings','friends'].includes(page))showPage(page);
+  if(['grades','tasks','settings','friends','simulator'].includes(page))showPage(page);
 }
 function navigateMode(asGuest){
   const url=new URL('./',location.href);
@@ -366,10 +368,11 @@ function navigateMode(asGuest){
 document.getElementById('guestStart').onclick=()=>navigateMode(true);
 document.querySelectorAll('.signIn').forEach(b=>b.onclick=async()=>{if(await canLeave())navigateMode(false)});
 document.getElementById('copyGuest').onclick=async()=>{
-  if(guest||!accountUsername||data.grades.length||data.tasks.length||!hasGuest()||busySaving||failedSave)return;
+  if(guest||!accountUsername||data.grades.length||data.tasks.length||data.scenarios?.length||!hasGuest()||busySaving||failedSave)return;
   if(!confirm(tr('Copia voti e impegni in questo account vuoto? La copia locale resterà sul dispositivo.')))return;
   const source=readGuest();
   data.grades=source.grades;data.tasks=source.tasks;
+  if(source.scenarios)data.scenarios=source.scenarios;
   if(await save(true))toast(tr('Dati copiati'));
 };
 document.querySelectorAll('.lang').forEach(button=>{
@@ -409,20 +412,18 @@ let selectedSubjectFilter=null;
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 
-function updateMigrationNotice(){if(guest){$('#migrationNotice').hidden=true;return}$('#copyGuest').hidden=!hasGuest();const notice=$('#migrationNotice');if(notice)notice.hidden=!!(data.grades.length||data.tasks.length)}
+function updateMigrationNotice(){if(guest){$('#migrationNotice').hidden=true;return}$('#copyGuest').hidden=!hasGuest();const notice=$('#migrationNotice');if(notice)notice.hidden=!!(data.grades.length||data.tasks.length||data.scenarios?.length)}
 function setAuthMessage(message){$('#authStatus').textContent=tr(message)||''}
 function setAuthMode(register){$('#loginForm').hidden=register;$('#registerForm').hidden=!register;$('#authTitle').textContent=register?tr('Crea il tuo account'):tr('Accedi');$('#authIntro').textContent=register?tr('Il tuo quaderno sarà privato e separato dagli altri account.'):tr('Sincronizza voti e impegni tra dispositivi e usa Amici gratis.');$('#toggleAuthMode').textContent=register?tr('Hai già un account? Accedi'):tr('Crea un account nuovo');setAuthMessage('')}
-async function sendAuth(form,endpoint){const body={username:form.elements.username.value.trim(),password:form.elements.password.value};if(endpoint==='register')body.inviteCode=form.elements.inviteCode.value.trim();setAuthMessage(tr('Controllo…'));try{const response=await fetch(`./api/${endpoint}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Accesso non riuscito.'));form.reset();await acceptLogin(result,true)}catch(error){setAuthMessage(error.message||tr('Server non raggiungibile. Riprova.'))}}
+async function sendAuth(form,endpoint){const body={username:form.elements.username.value.trim(),password:form.elements.password.value};if(endpoint==='register')body.inviteCode=form.elements.inviteCode.value.trim();setAuthMessage(tr('Controllo…'));try{const response=await fetch(`./api/${endpoint}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Quaderno-Scenarios':'1'},body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||tr('Accesso non riuscito.'));form.reset();await acceptLogin(result,true)}catch(error){setAuthMessage(error.message||tr('Server non raggiungibile. Riprova.'))}}
 function uid(){return Planner.id()}
 function escapeHtml(value=''){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function localDate(date=new Date()){const offset=date.getTimezoneOffset();return new Date(date.getTime()-offset*60000).toISOString().slice(0,10)}
-function parseGrade(value){let normalized=value.trim().replace(',','.').replace('½','.5').replace(/[−–]/g,'-');const match=normalized.match(/^(10|[1-9])(?:\s*(\+|-))?$/)||normalized.match(/^(10|[1-9])\.(25|5|50|75)$/);if(!match)return null;let score=Number(match[1]);if(match[2]==='+')score+=.25;if(match[2]==='-')score-=.25;if(match[2]==='25')score+=.25;if(match[2]==='5'||match[2]==='50')score+=.5;if(match[2]==='75')score+=.75;return score>=1&&score<=10?score:null}
+const {parseGrade,countedGrades,average}=GradeMath;
 function formatGrade(value){if(value===null||value===undefined)return'—';let rounded=Math.round(value*4)/4,whole=Math.floor(rounded),fraction=rounded-whole;if(fraction===.25)return`${whole}+`;if(fraction===.5)return`${whole}½`;if(fraction===.75)return`${whole+1}−`;return String(whole)}
 function roundGradeUp(value){return Math.ceil((value-1e-9)*4)/4}
 function gradeTone(value){if(value>=8)return'tone-excellent';if(value>=6)return'tone-good';if(value>=5)return'tone-ok';return'tone-poor'}
 function gradesFor(subject){return data.grades.filter(g=>g.subject===subject)}
-function countedGrades(list){return list.filter(g=>g.countsTowardAverage!==false)}
-function average(list){const included=countedGrades(list);return included.length?included.reduce((sum,g)=>sum+g.value,0)/included.length:null}
 function averageLabel(value){return value===null?'—':value.toFixed(2).replace('.',english?'.':',')}
 function iconSvg(name){const d={edit:'<path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"/><path d="m13.5 7 3.5 3.5"/>',remove:'<path d="M5 5l14 14M19 5 5 19"/>',chevron:'<path d="m6 9 6 6 6-6"/>'};return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(d[name]||d.chevron)+'</svg>'}
 function subjectSparklineMarkup(subject){const list=countedGrades(gradesFor(subject)).sort((a,b)=>a.date.localeCompare(b.date));if(list.length<2)return '<span class="sparkline-empty" aria-hidden="true">—</span>';const lo=Math.min(...list.map(g=>g.value)),hi=Math.max(...list.map(g=>g.value)),span=hi-lo||1,points=list.map((g,i)=>(4+i*(46/(list.length-1))+','+(18-((g.value-lo)/span)*14))).join(' ');return '<svg class="subject-sparkline" viewBox="0 0 54 22" role="img" aria-label="Andamento dei voti conteggiati di '+escapeHtml(subject)+'"><polyline points="'+points+'"/></svg>'}
@@ -640,8 +641,7 @@ function render(){
   const dark=savedTheme?savedTheme==='dark':(data.settings.dark===true||data.settings.dark==null&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.body.classList.toggle('dark',dark);
   $('#themeButton').innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>';
-  const subjectMeans=SUBJECTS.map(subject=>average(gradesFor(subject))).filter(value=>value!==null);
-  const allAverage=subjectMeans.length?subjectMeans.reduce((sum,value)=>sum+value,0)/subjectMeans.length:null;
+  const allAverage=GradeMath.mean([...GradeMath.means(data.grades).values()]);
   const overall=$('#overallAverage');
   overall.textContent=averageLabel(allAverage);
   $('#overallGauge').style.strokeDashoffset=String(251.2*(1-(allAverage||0)/10));
@@ -658,8 +658,8 @@ function render(){
   renderSuggestions();
 }
 const renderBase=render;
-render=function(){renderBase();renderGradeList()};
-function showPage(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page)}
+render=function(){renderBase();renderGradeList();window.schoolSimulator?.refresh()};
+function showPage(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
 function toast(message,type='success',undo=null){const el=$('#toast');el.replaceChildren(document.createTextNode(tr(message)));if(undo){const button=document.createElement('button');button.type='button';button.textContent=tr('Annulla');button.setAttribute('aria-label',tr('Annulla eliminazione'));button.addEventListener('click',()=>{el.classList.remove('show');undo()},{once:true});el.append(button);}el.classList.toggle('error',type==='error');el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),undo?6000:type==='error'?7000:2400)}
 function updateGradePreview(raw, preview=$('#gradePreview')) {
   if (!raw.trim()) {
@@ -749,36 +749,27 @@ $('#calculatorForm').addEventListener('submit', event => {
   const count = Number(countField.value);
   const grades = countedGrades(gradesFor(subject.value));
 
-  // The target uses tenths, and recorded grades use quarter-point units.
-  // Round the required total for all future grades up, not each grade separately.
-  const targetTenths = Math.round(target * 10);
-  const currentUnits = grades.reduce((sum, grade) => sum + Math.round(grade.value * 4), 0);
-  const neededUnits = Math.ceil((2 * targetTenths * (grades.length + count) - 5 * currentUnits) / 5);
+  const result=GradeMath.required(grades,target,count);
   const goal = target.toFixed(1).replace('.', english ? '.' : ',');
   const output = $('#calculatorResult');
 
-  if (neededUnits > 40 * count) {
+  if (!result.possible) {
     output.textContent = english
       ? `You can't reach an average of ${goal} with ${count} more ${count === 1 ? 'grade' : 'grades'}, even with full marks.`
       : `Non puoi arrivare alla media del ${goal} con ${count} ${count === 1 ? 'voto' : 'voti'}, nemmeno prendendo il massimo.`;
     return;
   }
 
-  const minimumUnits = Math.max(4 * count, neededUnits);
+
   if (count === 1) {
-    const grade = formatGrade(minimumUnits / 4);
+    const grade = formatGrade(result.example[0]);
     output.textContent = english
       ? `Aim for at least ${grade} on your next grade to reach ${goal}.`
       : `Punta ad almeno ${grade} al prossimo voto per arrivare alla media del ${goal}.`;
     return;
   }
 
-  // Split the minimum total into valid grades that differ by at most a quarter.
-  const lowerUnits = Math.floor(minimumUnits / count);
-  const extra = minimumUnits % count;
-  const example = Array.from({length: count}, (_, i) =>
-    formatGrade((lowerUnits + (i < extra ? 1 : 0)) / 4)
-  ).join(', ');
+  const example=result.example.map(formatGrade).join(', ');
   output.textContent = english
     ? `To reach ${goal}, here is one minimum combination for your next ${count} grades: ${example}.`
     : `Per arrivare alla media del ${goal}, ti basta una combinazione come questa nei prossimi ${count} voti: ${example}.`;

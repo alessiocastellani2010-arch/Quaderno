@@ -82,10 +82,12 @@ function details(){
   box.hidden=!s.conflicts.length;
   if(!s.conflicts.length){box.replaceChildren();return}
   const c=s.conflicts[0], row=s.data[c.group]?.find?.(r=>r.id===c.key)||s.base[c.group]?.find?.(r=>r.id===c.key);
-  const fields={value:L('Voto','Grade'),title:L('Titolo','Title'),due:L('Scadenza','Due'),subject:L('Materia','Subject'),
+  const fields={name:L('Scenario','Scenario'),target:L('Obiettivo','Goal'),values:L('Ipotesi','Hypotheses'),
+    from:L('Dal','From'),to:L('Al','To'),threshold:L('Sufficienza','Pass mark'),link:L('Prova','Exam'),value:L('Voto','Grade'),title:L('Titolo','Title'),due:L('Scadenza','Due'),subject:L('Materia','Subject'),
     date:L('Data','Date'),status:L('Stato','Status'),kind:L('Tipo','Type'),note:L('Nota','Note'),difficulty:L('Difficoltà','Difficulty'),
     countsTowardAverage:L('Fa media','Counted'),dark:L('Tema scuro','Dark mode')};
   function show(v){
+    if(Array.isArray(v))return v.map(n=>n==null?'—':averageLabel(n)).join(' · ');
     if(v==null)return L('Assente o eliminato','Absent or deleted');
     if(typeof v==='object')return Object.entries(v).filter(([k])=>k!=='id').map(([k,val])=>(fields[k]||k)+' · '+show(val)).join(' / ');
     if(typeof v==='boolean')return v?L('Sì','Yes'):L('No','No');
@@ -399,7 +401,7 @@ $('#renew').onsubmit=async event=>{
   const input=$('#renew input'),password=input.value;
   input.value='';
   try{
-    const res=await fetch('./api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    const res=await fetch('./api/login',{method:'POST',headers:{'X-Quaderno-Scenarios':'1','Content-Type':'application/json'},
       body:JSON.stringify({username:accountUsername,password}),signal:AbortSignal.timeout(10000)});
     const result=await res.json();
     if(!res.ok)throw new Error();
@@ -515,7 +517,7 @@ $('#importFile').onchange=async e=>{
     if(file.size>8000000)throw new Error();
     const doc=Planner.normalize(JSON.parse(await file.text()),SUBJECTS,true);
     if(!guest&&Planner.pending(profile.state)){message(L('Sincronizza prima di sostituire il quaderno.','Sync before replacing your planner.'));showPanel();return}
-    const counts=d=>d.grades.length+' '+L('voti','grades')+', '+d.tasks.length+' '+L('impegni','tasks');
+    const counts=d=>d.grades.length+' '+L('voti','grades')+', '+d.tasks.length+' '+L('impegni','tasks')+', '+(d.scenarios?.length||0)+' '+L('scenari','scenarios');
     if(!confirm(L('Sostituire il quaderno?','Replace your planner?')+'\n'+counts(data)+' → '+counts(doc)))return;
     data=doc;
     if(await save(true))toast(tr('Backup importato'));
@@ -582,7 +584,7 @@ async function boot(){
     return;
   }
   try{
-    const res=await fetch('./api/session',{signal:AbortSignal.timeout(6000),cache:'no-store'});
+    const res=await fetch('./api/session',{headers:{'X-Quaderno-Scenarios':'1'},signal:AbortSignal.timeout(6000),cache:'no-store'});
     const result=await res.json();
     if(!res.ok||!result.api)throw new Error();
     if(result.authenticated)await acceptLogin(result);

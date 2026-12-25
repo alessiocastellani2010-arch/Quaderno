@@ -14,7 +14,7 @@ const Planner = (() => {
     const date=v=>typeof v==='string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v) && !v.startsWith('0000') &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v;
     if(!doc || !groups.every(k=>Array.isArray(doc[k]) && doc[k].length<=5000)) bad();
-    if(Object.keys(doc).some(k=>!['grades','tasks','settings','version','exportedAt'].includes(k)) ||
+    if(Object.keys(doc).some(k=>!['grades','tasks','scenarios','settings','version','exportedAt'].includes(k)) ||
        (doc.version!==undefined && doc.version!==1) ||
        (doc.settings!==undefined && (!doc.settings || typeof doc.settings!=='object' || Array.isArray(doc.settings) ||
        Object.keys(doc.settings).some(k=>k!=='dark') || typeof (doc.settings.dark??false)!=='boolean'))) bad();
@@ -46,6 +46,26 @@ const Planner = (() => {
         return item;
       });
     }
+    if(Object.hasOwn(doc,'scenarios')){
+      // Allow independent additions from disconnected devices to merge without truncation.
+      if(!Array.isArray(doc.scenarios)||doc.scenarios.length>100)bad();
+      const seen=new Set(), safe=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(v);
+      const short=(v,n)=>typeof v==='string'&&v.trim()&&[...v].length<=n;
+      const shape=(obj,keys)=>obj&&Object.keys(obj).sort().join(' ')===keys;
+      out.scenarios=doc.scenarios.map(s=>{
+        if(!shape(s,'from id link name subject target threshold to values')||
+           !safe(s.id)||seen.has(s.id)||!short(s.name,48)||!subjects.includes(s.subject)||
+           ![s.target,s.threshold].every(v=>Number.isFinite(v)&&v>=1&&v<=10&&Math.abs(v*100-Math.round(v*100))<1e-8)||
+           ![s.from,s.to].every(v=>v===''||date(v))||(s.from&&s.to&&s.from>s.to)||
+           !Array.isArray(s.values)||s.values.length>10||
+           s.values.some(v=>v!==null&&(!Number.isFinite(v)||v<1||v>10||!Number.isInteger(v*4))))bad();
+        seen.add(s.id);
+        const t=s.link;
+        if(t!==null&&(!s.values.length||!shape(t,'due id kind title')||!safe(t.id)||!date(t.due)||
+           !short(t.title,90)||!['Verifica','Interrogazione'].includes(t.kind)))bad();
+        return copy(s);
+      });
+    }
     return out;
   }
 
@@ -58,13 +78,16 @@ const Planner = (() => {
       conflicts.push({group,key,field,base:b,local:l,remote:r});
       return l;
     }
-    for(const group of groups){
-      const [B,L,R]=[base,local,remote].map(doc=>new Map(doc[group].map(row=>[row.id,row])));
+    const collections=[...groups];
+    if([base,local,remote].some(doc=>doc.scenarios))collections.push('scenarios');
+    for(const group of collections){
+      const [B,L,R]=[base,local,remote].map(doc=>new Map((doc[group]||[]).map(row=>[row.id,row])));
       data[group]=[];
       for(const key of new Set([...R.keys(),...L.keys(),...B.keys()])){
         const b=B.get(key), l=L.get(key), r=R.get(key);
         let row;
-        if(b&&l&&r){
+        // Scenario fields are interdependent. Resolve the whole scenario together.
+        if(b&&l&&r&&group!=='scenarios'){
           row={id:key};
           for(const field of Object.keys(b))if(field!=='id')
             row[field]=choose(group,key,field,b[field],l[field],r[field]);
@@ -251,7 +274,8 @@ const Planner = (() => {
   }
   async function api(path='', options={}){
     const res=await fetch('./api/v2/planner'+path,{
-      credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000),...options
+      credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000),...options,
+      headers:{...options.headers,'X-Quaderno-Scenarios':'1'}
     });
     const body=await res.json().catch(()=>({}));
     if(!res.ok){
