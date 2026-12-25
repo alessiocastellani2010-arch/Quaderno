@@ -482,3 +482,81 @@ body.dark .grade-inline-editor :is(input:not([type=checkbox]),select) { backgrou
   #pageMenu,.settings-section > summary::after {transition:none}
   #settings .settings-section > .form-card {animation:none}
 }
+
+/* Voti */
+#grades [hidden] {display:none!important}
+#grades .register-title {display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
+#grades h1 {margin:0;font:800 32px/1.15 var(--font);letter-spacing:-.05em}
+#grades .sim-launch {width:auto;margin:0;padding:9px 16px;gap:10px;border-radius:24px;background:var(--surface)}
+.register-layout,.register-tools,.register-browse {display:grid;align-items:start;gap:14px;grid-template-columns:minmax(0,1fr)}
+.register-overview {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;
+  padding:20px 22px;border-radius:22px;color:white;font-size:14px;font-weight:550;
+  background:radial-gradient(ellipse at 4% 5%,#8076fb,transparent 58%),linear-gradient(125deg,#584ccc,#283771);
+  box-shadow:0 10px 24px #292a801f
+}
+#registerMean {display:block;font:760 40px/1.16 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.register-counts {display:grid;gap:5px;text-align:right;font-size:13px;border-left:1px solid #fff4;padding-left:22px}
+.register-track {grid-column:1/-1;border-radius:10px;height:6px;overflow:hidden;background:#ffffff30}
+#registerProgress {height:100%;border-radius:inherit;background:#99f8db;transition:width .5s ease}
+#toggleGradeForm,#grades .primary-button {background:linear-gradient(120deg,#5b4bd3,#405ab8);color:white;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:15px;min-height:48px;font:700 15px var(--font)}
+#toggleGradeForm span:last-child {font-size:20px;transition:transform .28s}
+#toggleGradeForm[aria-expanded=true] {justify-content:space-between;padding-inline:16px;background:var(--surface);color:var(--ink)}
+#toggleGradeForm[aria-expanded=true] span:last-child {transform:rotate(45deg)}
+#grades .form-card {margin:0;min-width:0}
+#grades form.form-card {display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+#grades form.form-card :is(h2,label,.form-row,.primary-button,.check-row) {margin:0;min-width:0}
+#grades form.form-card :is(input:not([type=checkbox]),select) {margin:5px 0 0;width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px;border-radius:12px}
+.grade-choice {display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.grade-choice label {flex:1 1 144px}
+#grades .grade-preview {font-size:13px;align-self:end;margin-bottom:5px}
+#grades .grade-preview:empty {display:none}
+.grade-shortcuts {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.grade-shortcuts button,.register-switch button {font:680 15px var(--font);color:var(--ink);border:0;min-height:40px;padding:0;border-radius:11px;background:var(--accent-soft)}
+.grade-shortcuts [aria-pressed=true] {color:white;background:#514ed5}
+.grade-note summary {cursor:pointer;font:650 14px var(--font);color:var(--accent);padding:5px 0}
+.register-switch {display:grid;grid-template-columns:1fr 1fr;position:relative;padding:4px;background:var(--accent-soft);border-radius:16px;isolation:isolate}
+.register-switch::before {content:'';position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:12px;background:var(--bg);box-shadow:0 2px 9px #17246018;z-index:-1;transition:transform .29s cubic-bezier(.2,.8,.2,1)}
+.register-switch.history-selected::before {transform:translateX(100%)}
+.register-switch button {background:none;font-size:14px;color:var(--muted)}
+.register-switch button[aria-pressed=true] {color:var(--ink)}
+#gradeHistory .section-heading {margin:0 0 12px}
+#grades .subject-list,#grades .grade-list {grid-template-columns:minmax(0,1fr);gap:10px}
+#grades .subject-card {border-radius:18px;min-width:0;box-shadow:0 6px 15px #2837710a}
+#grades .subject-card>summary {display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:14px;align-items:center;border:0;padding:15px 16px}
+#grades .subject-card>summary::after,#grades .subject-info :is(.subject-sparkline,.sparkline-empty) {display:none}
+#grades .subject-info {padding:0}
+#grades .subject-info strong {font-size:16px}
+#grades .subject-info span {font-size:13px}
+#grades .subject-info .meter {margin-top:8px}
+#grades .meter>span {margin:0}
+#grades .subject-score {font-size:20px;font-variant-numeric:tabular-nums}
+#grades .subject-card .chevron-icon {align-self:center}
+#grades .subject-expanded>.needed-grade {display:inline-flex;gap:10px;align-items:center;justify-content:center;margin:0 0 14px}
+#grades .calculator {padding:15px 18px}
+#grades .calculator summary {font-size:15px}
+@media(max-width:899px){
+  #gradeForm h2 {display:none}
+  #gradeEntry {margin-top:-6px}
+}
+@media(min-width:900px){
+  .app-shell:has(#grades.active) {max-width:1080px;padding-inline:24px}
+  .app-shell:has(#grades.active) main {display:block;padding:0}
+  .register-layout {grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:24px}
+  #toggleGradeForm {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #grades.active :is(.register-overview,#gradeEntry,#gradeHistory,#gradeAverages,.grade-inline-editor,.subject-card[open] .subject-expanded,.grade-note[open] input) {animation:gradeReveal .32s cubic-bezier(.2,.8,.2,1)}
+  #grades.active #registerProgress {animation:gradeFill .55s ease-out;transform-origin:left}
+  #grades button {transition:transform .16s,background-color .2s,color .2s}
+  #grades button:active {transform:scale(.96)}
+}
+@keyframes gradeFill {from{transform:scaleX(0)}}
+@keyframes gradeReveal {from {opacity:0;transform:translateY(9px)}}
+
+#toggleGradeForm {scroll-margin-top:12px}
+#grades form.form-card label {font-size:13px}
+#grades .grade-note summary {min-height:36px;line-height:26px}
+#grades form.form-card input[type=date] {appearance:none;-webkit-appearance:none}
+#grades .grade-choice .grade-preview {font-size:13px}
+#grades .subject-grade-row,#grades .grade-item {overflow-wrap:anywhere}

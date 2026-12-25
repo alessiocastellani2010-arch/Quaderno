@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
   <link rel="stylesheet" href="friends.css?v=12">
   <link rel="stylesheet" href="offline.css?v=1">
   <link rel="stylesheet" href="simulator.css?v=2">
@@ -75,24 +75,48 @@
       </section>
 
       <section id="grades" class="page">
-        <div class="page-heading"><p class="eyebrow">Il tuo percorso</p><h1>Voti</h1><p class="intro">Registra i risultati e tieni d’occhio le medie.</p></div>
-        <button type="button" class="sim-launch" data-page="simulator">Simula i prossimi voti <span aria-hidden="true">↗</span></button>
+        <div class="register-title"><h1>Voti</h1>
+          <button type="button" class="sim-launch" data-page="simulator">Simula <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="register-layout">
+          <div class="register-tools">
+            <section class="register-overview">
+              <div><span>Media generale</span><strong id="registerMean"></strong></div>
+              <div class="register-counts"><span id="registerCount"></span><span id="registerSubjects"></span></div>
+              <div class="register-track" aria-hidden="true"><div id="registerProgress"></div></div>
+            </section>
+            <button type="button" id="toggleGradeForm" aria-expanded="false" aria-controls="gradeEntry">
+              <span>Nuovo voto</span><span aria-hidden="true">＋</span>
+            </button>
+            <div id="gradeEntry">
         <form id="gradeForm" class="form-card">
           <h2>Nuovo voto</h2>
           <label>Materia<select name="subject" required></select></label>
-          <div class="form-row"><label>Voto<select id="gradeInput" name="grade" required aria-label="Seleziona il voto"><option value="">Scegli un voto</option></select><output id="gradePreview" class="grade-preview" aria-live="polite">Colore del voto</output></label><label>Data<input name="date" type="date" required></label></div>
-          <div class="form-row"><label>Tipo<select name="kind"><option value="Scritto">Scritto</option><option value="Orale">Orale</option><option value="Pratico">Pratico</option><option value="Altro">Altro</option></select></label><label>Nota<input name="note" maxlength="100" placeholder="Facoltativa"></label></div>
+          <div class="grade-choice"><label>Voto<select id="gradeInput" name="grade" required aria-label="Seleziona il voto"><option value="">Scegli un voto</option></select></label>
+            <output id="gradePreview" class="grade-preview" aria-live="polite"></output>
+          </div>
+          <div class="grade-shortcuts"></div>
+          <div class="form-row"><label>Data<input name="date" type="date" required></label>
+            <label>Tipo<select name="kind"><option value="Scritto">Scritto</option><option value="Orale">Orale</option><option value="Pratico">Pratico</option><option value="Altro">Altro</option></select></label>
+          </div>
+          <details class="grade-note"><summary>Nota</summary><input name="note" aria-label="Nota" maxlength="100" placeholder="Facoltativa"></details>
           <label class="check-row"><input type="checkbox" name="countsTowardAverage" checked><span>Questo voto fa media</span></label>
           <button id="gradeSubmitButton" class="primary-button" type="submit"><span id="gradeSubmitText">Aggiungi voto</span><span id="gradeSubmitIcon">＋</span></button>
           <button id="cancelGradeEdit" class="secondary-button cancel-edit" type="button" hidden>Annulla modifica</button>
-          <p class="hint">Seleziona un voto da 1 a 10, anche con quarti. Togli la spunta a “Questo voto fa media” per registrarlo senza includerlo nei calcoli.</p>
         </form>
-        <div class="section-heading"><h2>Le tue medie</h2></div>
-        <div class="grade-legend" aria-label="Legenda colori dei voti"><span><i class="tone-excellent"></i>8–10</span><span><i class="tone-good"></i>6–7¾</span><span><i class="tone-ok"></i>5–5¾</span><span><i class="tone-poor"></i>1–4¾</span></div>
-        <div id="gradeAverages" class="subject-list"></div>
+            </div>
+          </div>
+          <div class="register-browse">
+            <div class="register-switch">
+              <button type="button" aria-controls="gradeAverages" aria-pressed="true">Medie</button>
+              <button type="button" aria-controls="gradeHistory" aria-pressed="false">Cronologia</button>
+            </div>
+            <div id="gradeAverages" class="subject-list"></div>
+            <div id="gradeHistory" hidden>
         <div class="section-heading"><h2 id="gradeListTitle">Ultimi voti</h2></div>
         <div id="activeGradeFilter" class="grade-filter" hidden><span>Materia: <strong id="activeGradeFilterName"></strong></span><button id="clearGradeFilter" class="text-button" type="button">Mostra tutti</button></div>
         <div id="gradeList" class="grade-list"></div>
+            </div>
         <details class="form-card calculator"><summary><strong>Calcola il voto necessario</strong><span>＋</span></summary>
           <form id="calculatorForm" class="calculator-fields">
             <label>Materia<select name="subject" required></select></label>
@@ -100,6 +124,8 @@
             <button class="secondary-button" type="submit">Calcola</button><p id="calculatorResult" class="result" aria-live="polite"></p>
           </form>
         </details>
+          </div>
+        </div>
       </section>
 
       <section id="simulator" class="page" aria-labelledby="simHeading"></section>
@@ -202,8 +228,8 @@
   <script src="offline.js?v=2"></script>
   <script src="friends.js?v=21"></script>
   <script src="grade-math.js?v=1"></script>
-  <script src="app.js?v=29"></script>
-  <script src="simulator.js?v=2"></script>
+  <script src="app.js?v=30"></script>
+  <script src="simulator.js?v=3"></script>
   <script src="offline-ui.js?v=3"></script>
 </body>
 </html>

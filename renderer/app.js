@@ -1,4 +1,6 @@
 const translations = {
+  "Medie":"Averages",
+  "Cronologia":"History",
   "Statistiche private":"Private statistics",
   "Gli accessi ospite sono conteggiati per browser con un codice casuale giornaliero.":"Guest visits are counted per browser using a random daily code.",
   "Quaderno — scuola": "Quaderno — School planner",
@@ -465,8 +467,9 @@ function subjectAverageCard(subject, swipe){
   const grades=gradesFor(subject),tasks=data.tasks.filter(t=>t.subject===subject),included=countedGrades(grades),avg=average(included);
   if(!grades.length&&!tasks.length)return'';
   const tone=avg===null?'tone-ok':gradeTone(avg),sum=included.reduce((total,g)=>total+g.value,0),needed=6*(included.length+1)-sum,staying=avg!==null&&avg>6,neededLabel=staying?(needed<=1?tr('1 basta'):formatGrade(roundGradeUp(needed))):(needed<=1?tr('1 (sufficiente)'):needed>10?tr('oltre 10'):formatGrade(roundGradeUp(needed))),sorted=[...grades].sort((a,b)=>b.date.localeCompare(a.date));
-  return`<details class="subject-card" data-subject="${escapeHtml(subject)}"><summary class="subject-item ${tone}"><div class="subject-info"><strong>${escapeHtml(tr(subject))}</strong><span>${grades.length} ${tr(grades.length===1?'voto':'voti')} · ${included.length} ${english?'counted · view details':'in media · apri per dettagli'}</span><div class="meter"><span class="${tone}" style="width:${avg===null?0:Math.min(100,avg*10)}%"></span></div>${subjectSparklineMarkup(subject)}</div><strong class="subject-score ${tone}">${averageLabel(avg)}</strong><span class="needed-grade ${staying?'needed-grade-safe':''}"><small>${staying?tr('Minimo per restare ≥6'):tr('Per arrivare a 6')}</small><strong>${neededLabel}</strong></span><span class="chevron-icon" aria-hidden="true">${iconSvg('chevron')}</span></summary>
-    <div class="subject-expanded"><div class="subject-grade-list">${sorted.map(g=>gradeRow(g,true,swipe)).join('')||'<div class="empty-state">Nessun voto inserito per questa materia.</div>'}</div>
+  const requirement=`<span class="needed-grade ${staying?'needed-grade-safe':''}"><small>${staying?tr('Minimo per restare ≥6'):tr('Per arrivare a 6')}</small><strong>${neededLabel}</strong></span>`;
+  return`<details class="subject-card" data-subject="${escapeHtml(subject)}"><summary class="subject-item ${tone}"><div class="subject-info"><strong>${escapeHtml(tr(subject))}</strong><span>${grades.length} ${tr(grades.length===1?'voto':'voti')} ${swipe?(grades.length===included.length?'':'· '+included.length+(english?' counted':' in media')):'· '+included.length+' '+(english?'counted · view details':'in media · apri per dettagli')}</span><div class="meter"><span class="${tone}" style="width:${avg===null?0:Math.min(100,avg*10)}%"></span></div>${subjectSparklineMarkup(subject)}</div><strong class="subject-score ${tone}">${averageLabel(avg)}</strong>${swipe?"":requirement}<span class="chevron-icon" aria-hidden="true">${iconSvg('chevron')}</span></summary>
+    <div class="subject-expanded">${swipe?requirement:""}<div class="subject-grade-list">${sorted.map(g=>gradeRow(g,true,swipe)).join('')||'<div class="empty-state">Nessun voto inserito per questa materia.</div>'}</div>
     <section class="subject-chart"><h3>${tr('Andamento')}</h3>${subjectTrendMarkup(subject)}${trendChartMarkup(subject)}<div class="chart-legend"><span><i class="chart-dot grade-dot"></i>${tr('Voti che fanno media')}</span><span><i class="chart-line average-line-key"></i>${tr('Media progressiva')}</span><span><i class="chart-dot task-dot"></i>${tr('Scadenze')}</span></div></section></div></details>`
 }
 function renderSubjectCards(selector,emptyMessage){const box=$(selector),openSubjects=new Set([...box.querySelectorAll('details.subject-card[open]')].map(card=>card.dataset.subject));box.innerHTML=SUBJECTS.map(subject=>subjectAverageCard(subject,selector==='#gradeAverages')).join('')||'<div class="empty-action"><span aria-hidden="true">'+iconSvg('grades')+'</span><span>'+emptyMessage+'</span><button type="button" data-empty-page="grades">'+tr('Aggiungi il primo voto')+'</button></div>';box.querySelectorAll('details.subject-card').forEach(card=>{card.open=openSubjects.has(card.dataset.subject)})}
@@ -486,8 +489,8 @@ function renderGradeList() {
     '<div class="empty-action"><span aria-hidden="true">'+iconSvg('grades')+'</span><span>'+tr('Nessun voto registrato')+'</span><button type="button" data-empty-page="grades">'+tr('Aggiungi il primo voto')+'</button></div>';
   restoreGradeEditor();
 }
-function setGradeEditMode(isEditing){$('#gradeForm h2').textContent=isEditing?tr('Modifica voto'):tr('Nuovo voto');$('#gradeSubmitText').textContent=isEditing?tr('Salva modifiche'):tr('Aggiungi voto');$('#gradeSubmitIcon').textContent=isEditing?'✓':'＋';$('#cancelGradeEdit').hidden=!isEditing}
-function finishGradeEdit(preferredSubject){editingGradeId=null;const form=$('#gradeForm');form.reset();form.elements.date.value=localDate();form.elements.subject.value=preferredSubject||data.grades.at(-1)?.subject||SUBJECTS[0];updateGradePreview('');setGradeEditMode(false)}
+function setGradeEditMode(isEditing){$('#toggleGradeForm span').textContent=$('#gradeForm h2').textContent=isEditing?tr('Modifica voto'):tr('Nuovo voto');$('#gradeSubmitText').textContent=isEditing?tr('Salva modifiche'):tr('Aggiungi voto');$('#gradeSubmitIcon').textContent=isEditing?'✓':'＋';$('#cancelGradeEdit').hidden=!isEditing}
+function finishGradeEdit(preferredSubject){editingGradeId=null;const form=$('#gradeForm');form.reset();$('.grade-note',form).open=false;form.elements.date.value=localDate();form.elements.subject.value=preferredSubject||data.grades.at(-1)?.subject||SUBJECTS[0];updateGradePreview('');setGradeEditMode(false)}
 
 let inlineEdit = null;
 
@@ -528,6 +531,7 @@ function fillGradeForm(form, grade) {
     fields.kind.add(new Option(kind, kind));
   }
   fields.kind.value = kind;
+  $('.grade-note',form).open=!!grade.note;
   fields.note.value = grade.note || '';
   fields.countsTowardAverage.checked = grade.countsTowardAverage !== false;
   updateGradePreview(fields.grade.value, $('.grade-preview',form));
@@ -571,6 +575,7 @@ function startGradeEdit(button, grade) {
 function editGradeFromHome(grade) {
   closeGradeEditor();
   showPage('grades');
+  setGradeEntry(true);
   editingGradeId = grade.id;
   const form = $('#gradeForm');
   fillGradeForm(form,grade);
@@ -641,7 +646,13 @@ function render(){
   const dark=savedTheme?savedTheme==='dark':(data.settings.dark===true||data.settings.dark==null&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.body.classList.toggle('dark',dark);
   $('#themeButton').innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>';
-  const allAverage=GradeMath.mean([...GradeMath.means(data.grades).values()]);
+  const means=GradeMath.means(data.grades);
+  const allAverage=GradeMath.mean([...means.values()]);
+  $('#registerMean').textContent=averageLabel(allAverage);
+  $('#registerProgress').style.width=(allAverage??0)*10+'%';
+  $('#registerCount').textContent=data.grades.length+' '+tr(data.grades.length===1?'voto':'voti');
+  const subjectCount=new Set(data.grades.map(g=>g.subject)).size;
+  $('#registerSubjects').textContent=subjectCount+' '+(english?(subjectCount===1?'subject':'subjects'):(subjectCount===1?'materia':'materie'));
   const overall=$('#overallAverage');
   overall.textContent=averageLabel(allAverage);
   $('#overallGauge').style.strokeDashoffset=String(251.2*(1-(allAverage||0)/10));
@@ -807,12 +818,57 @@ function foldSettings(card){
 }
 $$('#settings .data-actions, #settings .privacy-card').forEach(foldSettings);
 
-function showPage(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));syncPageMenu();window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
+const wideRegister=matchMedia('(min-width:900px)');
+function setGradeEntry(open){
+  $('#gradeEntry').hidden=!open && !wideRegister.matches;
+  $('#toggleGradeForm').setAttribute('aria-expanded',String(!$('#gradeEntry').hidden));
+}
+function prepareRegister(){
+  const fields=$('#gradeForm').elements;
+  setGradeEntry(!data.grades.length || editingGradeId!==null || !!fields.grade.value || !!fields.note.value);
+}
+wideRegister.addEventListener('change',prepareRegister);
+function revealGradeEntry(){
+  setGradeEntry(true);
+  if(!wideRegister.matches){
+    $('#toggleGradeForm').scrollIntoView({
+      block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+    });
+  }
+}
+$('#toggleGradeForm').onclick=()=>{
+  if($('#gradeEntry').hidden)revealGradeEntry();
+  else setGradeEntry(false);
+};
+const registerSwitch=$('.register-switch');
+registerSwitch.addEventListener('click',event=>{
+  const selected=event.target.closest('button');
+  if(!selected)return;
+  for(const button of registerSwitch.querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(button===selected));
+    document.getElementById(button.getAttribute('aria-controls')).hidden=button!==selected;
+  }
+  registerSwitch.classList.toggle('history-selected',selected===registerSwitch.lastElementChild);
+});
+$('.grade-shortcuts').innerHTML=[4,5,6,7,8,9,10].map(n=>
+  `<button type="button" data-mark="${n}" aria-pressed="false">${n}</button>`).join('');
+$('#grades').addEventListener('click',event=>{
+  const button=event.target.closest('[data-mark]');
+  if(!button)return;
+  const field=button.form.elements.grade;
+  field.value=button.dataset.mark;
+  field.dispatchEvent(new Event('change',{bubbles:true}));
+});
+function showPage(page){if(page==='grades')prepareRegister();$$('.page').forEach(p=>p.classList.toggle('active',p.id===page));$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));syncPageMenu();window.scrollTo({top:0,behavior:'smooth'});window.quadernoFriends?.pageChanged(page);if(page==='simulator')window.schoolSimulator?.refresh()}
 function toast(message,type='success',undo=null){const el=$('#toast');el.replaceChildren(document.createTextNode(tr(message)));if(undo){const button=document.createElement('button');button.type='button';button.textContent=tr('Annulla');button.setAttribute('aria-label',tr('Annulla eliminazione'));button.addEventListener('click',()=>{el.classList.remove('show');undo()},{once:true});el.append(button);}el.classList.toggle('error',type==='error');el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),undo?6000:type==='error'?7000:2400)}
 function updateGradePreview(raw, preview=$('#gradePreview')) {
+  const form=preview.closest('form');
+  form.querySelectorAll('[data-mark]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.mark===raw));
+  });
   if (!raw.trim()) {
     preview.className = 'grade-preview';
-    preview.textContent = tr('Colore del voto');
+    preview.textContent = '';
     return;
   }
   const value = parseGrade(raw);
@@ -868,6 +924,10 @@ function submitGrade(event) {
     if(inline) closeGradeEditor();
     if (!inline && editingGradeId===id) finishGradeEdit(grade.subject);
     adopt();render();
+    if(!inline){
+      setGradeEntry(false);
+      if(!wideRegister.matches)$('#toggleGradeForm').focus({preventScroll:true});
+    }
     toast(id===null ? tr('Voto aggiunto') : tr('Voto aggiornato'));
   });
 }
@@ -927,6 +987,7 @@ document.addEventListener('click',async event=>{
   const emptyPage = target.closest('[data-empty-page]');
   if (emptyPage) {
     showPage(emptyPage.dataset.emptyPage);
+    if(emptyPage.dataset.emptyPage==='grades')revealGradeEntry();
     return;
   }
   if (target.closest('#clearGradeFilter')) {

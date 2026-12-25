@@ -317,7 +317,7 @@ window.schoolSimulator=(()=>{
       if(!confirm(t('Aprire il modulo dei voti reali? Scegli il voto ottenuto e conferma con “Aggiungi voto”.','Open the real grade form? Choose your actual grade and confirm with “Add grade”.')))return;
       finishGradeEdit(s.subject);
       f.date.value=s.link.due;f.kind.value=s.link.kind==='Verifica'?'Scritto':'Orale';
-      showPage('grades');f.grade.focus();return;
+      showPage('grades');setGradeEntry(true);f.grade.focus();return;
     }
     if(!canDiscard())return;
     if(sim==='new')fresh(s.subject);

@@ -9,7 +9,7 @@ async function start(){
     args:['--user-data-dir='+userData],timeout:18000});
   const p=await app.firstWindow();
   p.setDefaultTimeout(12000);
-  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.3');
+  assert.equal(await app.evaluate(({app})=>app.getVersion()),'1.2.4');
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),userData);
   await app.evaluate(({session,BrowserWindow})=>{
     BrowserWindow.getAllWindows()[0].hide();
@@ -30,9 +30,12 @@ async function start(){
   await p.mouse.move(300,height-140,{steps:6});
   await p.mouse.up();
   await p.click('.tab[data-page=grades]');
-  await p.selectOption('#gradeInput','8');
+  await p.click('#gradeForm [data-mark="8"]');
   await p.click('#gradeSubmitButton');
   await p.waitForFunction(()=>!busySaving&&profile.state.data.grades.length===1);
+  await p.click('[aria-controls=gradeHistory]');
+  await p.waitForSelector('#gradeList .grade-item');
+  assert.equal(await p.innerText('#registerMean'),await p.evaluate(()=>averageLabel(8)));
   await p.keyboard.press('Alt+ArrowUp');
   await p.click('.tab[data-page=simulator]');
   await p.fill('#simTarget','8.1');
@@ -47,5 +50,5 @@ async function start(){
   p=await start();
   assert.equal(await p.evaluate(()=>data.grades[0].value),8);
   assert.equal(await p.evaluate(()=>data.scenarios[0].values[0]),8.25);
-  console.log('Installed Windows 1.2.3, isolated profile, offline reopen OK');
+  console.log('Installed Windows 1.2.4, isolated profile, offline reopen OK');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await app?.close()});
